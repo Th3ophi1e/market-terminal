@@ -70,7 +70,7 @@ export function renderChart(el, opts) {
     svg += `<text class="axis" x="${W - R + 6}" y="${y(tk) + 3}">${fmt(tk, digits)}</text>`;
   }
   // Axe X
-  const xticks = Math.min(7, n);
+  const xticks = Math.max(2, Math.min(7, n, Math.floor(W / 120)));
   for (let k = 0; k < xticks; k++) {
     const i = Math.round((k / (xticks - 1)) * (n - 1));
     svg += `<text class="axis" x="${x(i)}" y="${mainH + subH + 16}" text-anchor="${k === 0 ? 'start' : k === xticks - 1 ? 'end' : 'middle'}">${timeLabel(series[i].t, intraday)}</text>`;

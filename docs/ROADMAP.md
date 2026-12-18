@@ -29,11 +29,13 @@
 - [x] Barre de commande style terminal, raccourcis clavier
 - [x] Tests unitaires des indicateurs et du moteur
 
-## V0.2 — données (toujours gratuit)
+## V0.2 — données — livré
 
-- [ ] Historique quotidien des matières premières via un fournisseur à clé gratuite (Alpha Vantage, Twelve Data, FRED pour le pétrole WTI/Brent et le gaz) — la clé est saisie par l'utilisateur dans un écran Settings et stockée localement
-- [ ] Pétrole (WTI, Brent), gaz naturel, produits agricoles
-- [ ] Forex intrajournalier (Twelve Data, plan gratuit)
+- [x] Historique quotidien de 2 ans pour toutes les matières premières (Yahoo Finance via GitHub Actions, sans clé)
+- [x] Analyse des métaux disponible dès l'ouverture (fin du démarrage à froid)
+- [x] Énergie : WTI, Brent, gaz naturel
+- [x] Agricoles : blé, maïs, soja, café, sucre, cacao
+- [ ] Forex intrajournalier (même pipeline Yahoo : EURUSD=X…)
 - [ ] Calendrier économique (événements majeurs : NFP, CPI, décisions de banques centrales)
 
 ## V0.3 — portefeuille

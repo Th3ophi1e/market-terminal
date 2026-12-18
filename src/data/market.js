@@ -6,15 +6,21 @@
 import { FX_PAIRS, COMMODITIES, REFRESH } from '../config.js';
 import { frankfurter } from './providers/frankfurter.js';
 import { goldapi } from './providers/goldapi.js';
-import { storage, cached, putCache } from './storage.js';
+import { history } from './providers/history.js';
+import { cached, putCache, storage } from './storage.js';
 
-const MAX_TICKS = 3000;
 const listeners = new Set();
 const instruments = new Map();
 
 let fxRates = null;            // { dates, rates } base USD
+let hist = null;               // contenu de data/history.json
+const spots = {};              // id -> { price, updatedAt } (métaux, gold-api.com)
 const timers = {};
-export const schedule = { fx: { next: 0, last: 0, error: null }, metals: { next: 0, last: 0, error: null } };
+export const schedule = {
+  fx: { next: 0, last: 0, error: null },
+  metals: { next: 0, last: 0, error: null },
+  history: { next: 0, last: 0, error: null, generatedAt: null },
+};
 
 // ── Instruments ──────────────────────────────────────────────
 function blank(meta, kind, extra = {}) {
@@ -23,16 +29,21 @@ function blank(meta, kind, extra = {}) {
     name: meta.name, group: meta.group, digits: meta.digits,
     quoteCcy: 'USD', baseCcy: null, tradeable: true,
     last: null, prev: null, change: null, changePct: null, changeLabel: '1D',
-    series: [], freq: kind === 'fx' ? 'daily' : 'tick',
+    series: [], freq: 'daily',
     updatedAt: null, source: null, status: 'loading', error: null,
     ...extra,
   };
 }
 
 for (const p of FX_PAIRS) instruments.set(p.id, blank(p, 'fx', { quoteCcy: p.quote, baseCcy: p.base, source: frankfurter.label }));
-for (const c of COMMODITIES) instruments.set(c.id, blank(c, 'metal', { baseCcy: c.symbol, source: goldapi.label }));
-instruments.set('XAUEUR', blank({ id: 'XAUEUR', name: 'Gold in Euro', group: 'Derived', digits: 2 }, 'derived', { quoteCcy: 'EUR', baseCcy: 'XAU', source: 'XAUUSD ÷ EURUSD', freq: 'tick' }));
-instruments.set('GSR', blank({ id: 'GSR', name: 'Gold / Silver Ratio', group: 'Derived', digits: 2 }, 'derived', { quoteCcy: '', tradeable: false, source: 'XAUUSD ÷ XAGUSD', freq: 'tick' }));
+for (const c of COMMODITIES) {
+  instruments.set(c.id, blank(c, 'commodity', {
+    quoteCcy: c.quote, baseCcy: c.spot || c.id,
+    source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot` : `${history.label} — différé, mis à jour toutes les heures`,
+  }));
+}
+instruments.set('XAUEUR', blank({ id: 'XAUEUR', name: 'Gold in Euro', group: 'Metals', digits: 2 }, 'derived', { quoteCcy: 'EUR', baseCcy: 'XAU', source: 'XAUUSD ÷ EURUSD (BCE)' }));
+instruments.set('GSR', blank({ id: 'GSR', name: 'Gold / Silver Ratio', group: 'Metals', digits: 2 }, 'derived', { quoteCcy: '', tradeable: false, source: 'XAUUSD ÷ XAGUSD' }));
 
 export const getInstrument = (id) => instruments.get(id?.toUpperCase());
 export const allInstruments = () => [...instruments.values()];
@@ -48,7 +59,7 @@ function emit(kind) {
   }
 }
 
-function setPrice(inst, series, prev, changeLabel) {
+function setPrice(inst, series, prev, changeLabel = '1D') {
   inst.series = series;
   const last = series.at(-1);
   inst.last = last?.v ?? null;
@@ -61,10 +72,13 @@ function setPrice(inst, series, prev, changeLabel) {
   inst.error = null;
 }
 
+const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+
 // ── Conversion de devises (pour le portefeuille) ─────────────
 /** Combien d'USD vaut 1 unité de `ccy` (dernier taux connu). */
 export function usdPer(ccy) {
   if (!ccy || ccy === 'USD') return 1;
+  if (ccy === 'USX') return 0.01; // cents de dollar
   if (fxRates?.rates[ccy]) return 1 / fxRates.rates[ccy].at(-1);
   return null;
 }
@@ -87,12 +101,11 @@ async function loadFx() {
     }
     fxRates = data;
     for (const p of FX_PAIRS) {
-      const inst = instruments.get(p.id);
       const series = data.dates.map((d, i) => ({
         t: Date.parse(d + 'T16:00:00+01:00'),
         v: data.rates[p.quote][i] / data.rates[p.base][i],
       })).filter((x) => Number.isFinite(x.v));
-      setPrice(inst, series, series.at(-2)?.v, '1D');
+      setPrice(instruments.get(p.id), series, series.at(-2)?.v);
     }
     schedule.fx.error = null;
   } catch (e) {
@@ -104,89 +117,107 @@ async function loadFx() {
   }
   schedule.fx.last = Date.now();
   schedule.fx.next = Date.now() + REFRESH.fx;
-  recomputeDerived();
+  rebuildCommodities();
   emit('fx');
 }
 
-// ── Métaux : historique construit à partir des ticks reçus ─────
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+// ── Matières premières : historique quotidien + dernier prix ──
+/**
+ * Construit la série quotidienne d'une matière première.
+ * Les métaux ont un prix spot temps réel : l'historique (contrat future) est ramené
+ * au niveau du spot par un ratio, pour éviter un saut artificiel dû à l'écart future/spot.
+ */
+function buildCommodity(c) {
+  const inst = instruments.get(c.id);
+  const h = hist?.series?.[c.yahoo];
+  const spot = c.spot ? spots[c.id] : null;
+  let series = h ? h.t.map((t, i) => ({ t: t * 1000, v: h.c[i] })) : [];
+
+  let lastPrice = null, lastTime = null;
+  if (spot) { lastPrice = spot.price; lastTime = spot.updatedAt; }
+  else if (h?.last != null) { lastPrice = h.last; lastTime = (h.lastTime || h.t.at(-1)) * 1000; }
+
+  if (spot && series.length) {
+    const ref = h.last ?? series.at(-1).v;
+    const k = spot.price / ref;
+    series = series.map((p) => ({ t: p.t, v: p.v * k }));
+  }
+  if (lastPrice != null) {
+    const point = { t: lastTime, v: lastPrice };
+    if (series.length && dayKey(series.at(-1).t) === dayKey(lastTime)) series[series.length - 1] = point;
+    else series.push(point);
+  }
+  if (!series.length) {
+    inst.status = inst.error ? 'error' : 'loading';
+    return;
+  }
+  setPrice(inst, series, series.at(-2)?.v, series.length > 1 ? '1D' : 'SESS');
+  if (c.spot && !spot) inst.status = 'stale'; // historique seul, spot indisponible
 }
 
-function referencePrice(ticks) {
-  const sod = startOfToday();
-  const before = ticks.filter((x) => x.t < sod);
-  if (before.length) return { prev: before.at(-1).v, label: '1D' };
-  return { prev: ticks[0]?.v, label: 'SESS' };
+function rebuildDerived() {
+  const xau = instruments.get('XAUUSD');
+  const xag = instruments.get('XAGUSD');
+
+  // Or en euro : chaque jour converti au taux BCE du jour (ou le plus récent connu).
+  if (xau.series.length && fxRates) {
+    const eurByDay = new Map(fxRates.dates.map((d, i) => [d, 1 / fxRates.rates.EUR[i]]));
+    let lastEur = 1 / fxRates.rates.EUR[0];
+    const series = xau.series.map((p) => {
+      lastEur = eurByDay.get(dayKey(p.t)) ?? lastEur;
+      return { t: p.t, v: p.v / lastEur };
+    });
+    // Le dernier point utilise le taux le plus récent.
+    series[series.length - 1] = { t: xau.series.at(-1).t, v: xau.last / usdPer('EUR') };
+    setPrice(instruments.get('XAUEUR'), series, series.at(-2)?.v);
+  }
+
+  // Gold/Silver Ratio : alignement par date.
+  if (xau.series.length && xag.series.length) {
+    const silver = new Map(xag.series.map((p) => [dayKey(p.t), p.v]));
+    const series = xau.series.filter((p) => silver.has(dayKey(p.t))).map((p) => ({ t: p.t, v: p.v / silver.get(dayKey(p.t)) }));
+    if (series.length) setPrice(instruments.get('GSR'), series, series.at(-2)?.v);
+  }
 }
 
-function appendTick(key, t, v) {
-  const ticks = storage.get('ticks.' + key, []);
-  const lastTick = ticks.at(-1);
-  if (!lastTick || lastTick.t !== t) ticks.push({ t, v });
-  while (ticks.length > MAX_TICKS) ticks.shift();
-  storage.set('ticks.' + key, ticks);
-  return ticks;
+function rebuildCommodities() {
+  COMMODITIES.forEach(buildCommodity);
+  rebuildDerived();
+}
+
+async function loadHistory() {
+  try {
+    hist = await history.load();
+    schedule.history.error = null;
+    schedule.history.generatedAt = hist.generatedAt * 1000;
+  } catch (e) {
+    schedule.history.error = e.message;
+  }
+  schedule.history.last = Date.now();
+  schedule.history.next = Date.now() + REFRESH.history;
+  rebuildCommodities();
+  emit('history');
 }
 
 async function loadMetals() {
-  const results = await Promise.allSettled(COMMODITIES.map((c) => goldapi.quote(c.symbol)));
+  const metals = COMMODITIES.filter((c) => c.spot);
+  const results = await Promise.allSettled(metals.map((c) => goldapi.quote(c.spot)));
   let errors = 0;
   results.forEach((r, i) => {
-    const c = COMMODITIES[i];
-    const inst = instruments.get(c.id);
+    const c = metals[i];
     if (r.status === 'fulfilled') {
-      const ticks = appendTick(c.id, r.value.updatedAt, r.value.price);
-      const { prev, label } = referencePrice(ticks);
-      setPrice(inst, ticks, prev, label);
+      spots[c.id] = r.value;
+      instruments.get(c.id).error = null;
     } else {
       errors++;
-      // On garde l'historique local même si l'API est indisponible.
-      const ticks = storage.get('ticks.' + c.id, []);
-      if (ticks.length) {
-        const { prev, label } = referencePrice(ticks);
-        setPrice(inst, ticks, prev, label);
-        inst.status = 'stale';
-      } else {
-        inst.status = 'error';
-      }
-      inst.error = r.reason?.message || 'Erreur réseau';
+      instruments.get(c.id).error = r.reason?.message || 'Erreur réseau';
     }
   });
   schedule.metals.error = errors ? `${errors} cotation(s) indisponible(s)` : null;
   schedule.metals.last = Date.now();
   schedule.metals.next = Date.now() + REFRESH.metals;
-  recomputeDerived();
+  rebuildCommodities();
   emit('metals');
-}
-
-function recomputeDerived() {
-  const xau = instruments.get('XAUUSD');
-  const xag = instruments.get('XAGUSD');
-  const eur = usdPer('EUR');
-
-  const xauEur = instruments.get('XAUEUR');
-  if (xau.series.length && eur) {
-    const series = xau.series.map((x) => ({ t: x.t, v: x.v / eur }));
-    setPrice(xauEur, series, xau.prev != null ? xau.prev / eur : null, xau.changeLabel);
-  }
-
-  const gsr = instruments.get('GSR');
-  if (xau.series.length && xag.series.length) {
-    // Alignement : pour chaque tick d'or, dernier tick d'argent connu.
-    const series = [];
-    let j = 0;
-    for (const x of xau.series) {
-      while (j + 1 < xag.series.length && xag.series[j + 1].t <= x.t) j++;
-      if (xag.series[j] && xag.series[j].t <= x.t + 5 * 60000) series.push({ t: x.t, v: x.v / xag.series[j].v });
-    }
-    if (series.length) {
-      const prev = xau.prev != null && xag.prev != null ? xau.prev / xag.prev : null;
-      setPrice(gsr, series, prev, xau.changeLabel);
-    }
-  }
 }
 
 // ── Planificateur ─────────────────────────────────────────────
@@ -205,21 +236,21 @@ function loop(name, fn, every) {
 }
 
 export async function startMarket() {
-  // Affichage immédiat de l'historique local des métaux avant la première requête.
-  for (const c of COMMODITIES) {
-    const ticks = storage.get('ticks.' + c.id, []);
-    if (ticks.length) {
-      const { prev, label } = referencePrice(ticks);
-      setPrice(instruments.get(c.id), ticks, prev, label);
-      instruments.get(c.id).status = 'stale';
-    }
-  }
+  // Nettoyage des ticks enregistrés par la v0.1 (remplacés par l'historique quotidien).
+  try {
+    Object.keys(localStorage).filter((k) => k.includes('.ticks.')).forEach((k) => localStorage.removeItem(k));
+  } catch { /* ignore */ }
   emit('init');
-  await Promise.all([loop('fx', loadFx, REFRESH.fx), loop('metals', loadMetals, REFRESH.metals)]);
+  await Promise.all([
+    loop('fx', loadFx, REFRESH.fx),
+    loop('history', loadHistory, REFRESH.history),
+    loop('metals', loadMetals, REFRESH.metals),
+  ]);
 }
 
 export function refreshNow() {
   storage.remove('cache.fx.timeseries');
   loop('fx', loadFx, REFRESH.fx);
+  loop('history', loadHistory, REFRESH.history);
   loop('metals', loadMetals, REFRESH.metals);
 }

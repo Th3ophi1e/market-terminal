@@ -4,7 +4,7 @@
 
 Terminal d'analyse des marchés **Forex** et **matières premières**, dans l'esprit des terminaux professionnels : interface dense, barre de commande, analyses automatiques permanentes et portefeuille fictif.
 
-- **Monitor (MON)** : 14 paires Forex, 5 métaux, 2 indicateurs dérivés, sparklines, Market Brief généré automatiquement.
+- **Monitor (MON)** : 14 paires Forex, 5 métaux, 3 énergies, 6 produits agricoles, 2 indicateurs dérivés, sparklines, Market Brief généré automatiquement.
 - **Fiche instrument (DES)** : graphique (SMA 20/50/200, Bollinger, RSI), analyse automatique rédigée, statistiques clés, ticket d'ordre.
 - **Signal Scanner (SIG)** : score −100 / +100 et biais de chaque instrument, filtres et tris.
 - **Portfolio (PF)** : paper trading avec 100 000 $ virtuels, longs et shorts, effet de levier plafonné, P&L, win rate, profit factor, max drawdown, courbe d'equity, journal des ordres.
@@ -39,11 +39,14 @@ Raccourcis : `/` focus commande, `F1`–`F5` pour les écrans.
 | Marché | Source | Fréquence | Remarque |
 |---|---|---|---|
 | Forex | [Frankfurter](https://frankfurter.dev), taux de référence BCE | vérifié toutes les heures | une valeur par jour ouvré (~16h CET), ~1 an d'historique |
-| Métaux (or, argent, platine, palladium, cuivre) | [gold-api.com](https://gold-api.com) | toutes les minutes | spot temps réel ; l'historique est enregistré localement à chaque cotation |
+| Métaux (or, argent, platine, palladium, cuivre) | spot [gold-api.com](https://gold-api.com) + historique Yahoo Finance | spot chaque minute | l'historique des futures est ramené au niveau du spot |
+| Énergie (WTI, Brent, gaz naturel) et agricoles (blé, maïs, soja, café, sucre, cacao) | Yahoo Finance, futures continus | toutes les heures en semaine | cours différés |
 
-La fréquence est adaptée à chaque marché : interroger la BCE chaque seconde n'apporterait rien. Les requêtes sont suspendues quand l'onglet est masqué.
+Yahoo Finance ne peut pas être appelé depuis le navigateur. Le script `scripts/fetch_history.py` (Python, sans dépendance) collecte donc 2 ans d'historique quotidien dans `data/history.json`. GitHub Actions le relance à chaque déploiement, soit toutes les heures en semaine.
 
-**Limite actuelle** : les métaux n'ont pas d'historique gratuit, l'analyse automatique s'active donc après 35 cotations (~35 minutes de terminal ouvert). Voir la roadmap.
+Pour mettre à jour les données en local : `python3 scripts/fetch_history.py`.
+
+**Limites** : les contrats futures continus présentent de petits sauts lors des changements d'échéance (*roll*). Yahoo Finance est une source non officielle, à remplacer par un fournisseur sous licence avant toute exploitation commerciale.
 
 ## Architecture
 
@@ -58,6 +61,8 @@ src/
     market.js               Store central des prix, planificateur, conversion de devises
     storage.js              localStorage + cache avec durée de vie
     providers/              Un fichier par fournisseur de données (interchangeables)
+data/history.json           Historique quotidien des matières premières (généré)
+scripts/fetch_history.py    Collecte de l'historique (exécuté par GitHub Actions)
   analysis/
     indicators.js           SMA, EMA, RSI, MACD, Bollinger, volatilité… (fonctions pures)
     engine.js               Score, biais, régime, niveaux, texte d'analyse, Market Brief
@@ -91,7 +96,7 @@ Biais : BULLISH > +20, BEARISH < −20. Régime : Efficiency Ratio de Kaufman (T
 
 ## Déploiement (GitHub Pages, gratuit)
 
-Le workflow `.github/workflows/pages.yml` publie le site à chaque push sur `main`. Dans le dépôt GitHub : *Settings → Pages → Source : GitHub Actions*.
+Le workflow `.github/workflows/pages.yml` publie le site à chaque push sur `main`, et toutes les heures en semaine pour rafraîchir les données. Dans le dépôt GitHub : *Settings → Pages → Source : GitHub Actions*.
 
 ## Avertissement
 

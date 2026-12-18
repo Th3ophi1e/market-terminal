@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.1.0',
+  version: '0.2.0',
 };
 
 export const BASE_CCY = 'USD';
@@ -29,13 +29,25 @@ export const FX_PAIRS = [
   { id: 'USDBRL', base: 'USD', quote: 'BRL', name: 'US Dollar / Brazilian Real', digits: 4, group: 'Emerging' },
 ];
 
-// Matières premières (cotées en USD).
+// Matières premières.
+//  - `spot`  : symbole gold-api.com pour le prix temps réel (métaux uniquement)
+//  - `yahoo` : contrat future continu servant d'historique quotidien (data/history.json)
+//  - `quote` : devise de cotation ; 'USX' = cents de dollar (convention des marchés agricoles US)
 export const COMMODITIES = [
-  { id: 'XAUUSD', symbol: 'XAU', name: 'Gold', unit: 'oz', digits: 2, group: 'Precious Metals' },
-  { id: 'XAGUSD', symbol: 'XAG', name: 'Silver', unit: 'oz', digits: 3, group: 'Precious Metals' },
-  { id: 'XPTUSD', symbol: 'XPT', name: 'Platinum', unit: 'oz', digits: 2, group: 'Precious Metals' },
-  { id: 'XPDUSD', symbol: 'XPD', name: 'Palladium', unit: 'oz', digits: 2, group: 'Precious Metals' },
-  { id: 'HGUSD', symbol: 'HG', name: 'Copper', unit: 'lb', digits: 4, group: 'Industrial Metals' },
+  { id: 'XAUUSD', spot: 'XAU', yahoo: 'GC=F', name: 'Gold', unit: 'oz', quote: 'USD', digits: 2, group: 'Metals' },
+  { id: 'XAGUSD', spot: 'XAG', yahoo: 'SI=F', name: 'Silver', unit: 'oz', quote: 'USD', digits: 3, group: 'Metals' },
+  { id: 'XPTUSD', spot: 'XPT', yahoo: 'PL=F', name: 'Platinum', unit: 'oz', quote: 'USD', digits: 2, group: 'Metals' },
+  { id: 'XPDUSD', spot: 'XPD', yahoo: 'PA=F', name: 'Palladium', unit: 'oz', quote: 'USD', digits: 2, group: 'Metals' },
+  { id: 'HGUSD', spot: 'HG', yahoo: 'HG=F', name: 'Copper', unit: 'lb', quote: 'USD', digits: 4, group: 'Metals' },
+  { id: 'WTI', yahoo: 'CL=F', name: 'WTI Crude Oil', unit: 'bbl', quote: 'USD', digits: 2, group: 'Energy' },
+  { id: 'BRENT', yahoo: 'BZ=F', name: 'Brent Crude Oil', unit: 'bbl', quote: 'USD', digits: 2, group: 'Energy' },
+  { id: 'NATGAS', yahoo: 'NG=F', name: 'Natural Gas (Henry Hub)', unit: 'MMBtu', quote: 'USD', digits: 3, group: 'Energy' },
+  { id: 'WHEAT', yahoo: 'ZW=F', name: 'Wheat (CBOT)', unit: 'bu', quote: 'USX', digits: 2, group: 'Agriculture' },
+  { id: 'CORN', yahoo: 'ZC=F', name: 'Corn (CBOT)', unit: 'bu', quote: 'USX', digits: 2, group: 'Agriculture' },
+  { id: 'SOYBEAN', yahoo: 'ZS=F', name: 'Soybeans (CBOT)', unit: 'bu', quote: 'USX', digits: 2, group: 'Agriculture' },
+  { id: 'COFFEE', yahoo: 'KC=F', name: 'Coffee Arabica', unit: 'lb', quote: 'USX', digits: 2, group: 'Agriculture' },
+  { id: 'SUGAR', yahoo: 'SB=F', name: 'Sugar #11', unit: 'lb', quote: 'USX', digits: 2, group: 'Agriculture' },
+  { id: 'COCOA', yahoo: 'CC=F', name: 'Cocoa', unit: 't', quote: 'USD', digits: 0, group: 'Agriculture' },
 ];
 
 // Fréquences d'actualisation adaptées à chaque marché (réponse « D »).
@@ -43,6 +55,7 @@ export const COMMODITIES = [
 export const REFRESH = {
   fx: 60 * 60 * 1000,       // 1 h (source quotidienne BCE)
   metals: 60 * 1000,        // 1 min (spot temps réel)
+  history: 30 * 60 * 1000,  // 30 min (data/history.json, régénéré toutes les heures par GitHub Actions)
   fxHistoryDays: 400,       // ~1 an de séances + marge pour la SMA 200
 };
 

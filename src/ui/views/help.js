@@ -35,11 +35,15 @@ function render(el) {
         <div class="kv"><span>Forex</span><b>BCE via Frankfurter</b></div>
         <div class="kv"><span>Fréquence</span><b>${REFRESH.fx / 3600000} h (publication quotidienne)</b></div>
         <div class="kv"><span>Dernière requête</span><b>${ago(schedule.fx.last)}</b></div>
-        <div class="kv"><span>Métaux</span><b>gold-api.com</b></div>
+        <div class="kv"><span>Métaux (spot)</span><b>gold-api.com</b></div>
         <div class="kv"><span>Fréquence</span><b>${REFRESH.metals / 1000} s</b></div>
         <div class="kv"><span>Dernière requête</span><b>${ago(schedule.metals.last)}</b></div>
+        <div class="kv"><span>Matières premières</span><b>Yahoo Finance (futures)</b></div>
+        <div class="kv"><span>Fréquence</span><b>1 h en semaine</b></div>
+        <div class="kv"><span>Données générées</span><b>il y a ${ago(schedule.history.generatedAt)}</b></div>
         <p class="small muted">Sources gratuites et sans clé. Les taux BCE sont des taux de référence quotidiens, pas des cotations temps réel.
-        L'historique des métaux est enregistré localement à chaque actualisation.</p>
+        L'historique des matières premières (2 ans, quotidien) est collecté toutes les heures par GitHub Actions
+        (<code>scripts/fetch_history.py</code>). Pour les métaux, il est ramené au niveau du prix spot.</p>
       </section>
       <section class="panel">
         <header><h2>À PROPOS</h2></header>

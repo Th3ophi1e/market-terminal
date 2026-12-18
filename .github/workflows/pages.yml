@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Toutes les heures en semaine : rafraîchit l'historique des matières premières.
+    - cron: "17 * * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +25,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch commodity history
+        # En cas d'échec, on publie la version de data/history.json présente dans le dépôt.
+        continue-on-error: true
+        run: python3 scripts/fetch_history.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

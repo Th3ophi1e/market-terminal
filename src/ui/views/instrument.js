@@ -24,7 +24,7 @@ function head(inst) {
       <span class="big b">${inst.last != null ? price(inst) : '—'}</span>
       <span class="${sign(inst.change)}">${inst.change != null ? (inst.change > 0 ? '+' : '') + price(inst, inst.change) : ''} (${pct(inst.changePct)}) ${inst.changeLabel}</span>
     </div>
-    <div class="muted small">${inst.quoteCcy ? 'Coté en ' + inst.quoteCcy + ' · ' : ''}Source : ${esc(inst.source)} · Mis à jour il y a ${ago(inst.updatedAt)}${inst.status === 'stale' ? ' · <span class="down">données locales, source indisponible</span>' : ''}</div>
+    <div class="muted small">${inst.quoteCcy ? 'Coté en ' + (inst.quoteCcy === 'USX' ? 'US cents (USX)' : inst.quoteCcy) + (inst.meta.unit ? ' / ' + inst.meta.unit : '') + ' · ' : ''}Source : ${esc(inst.source)} · Mis à jour il y a ${ago(inst.updatedAt)}${inst.status === 'stale' ? ' · <span class="down">données locales, source indisponible</span>' : ''}</div>
   </div>`;
 }
 

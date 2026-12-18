@@ -127,7 +127,7 @@ function clocks() {
   $('#clocks').innerHTML = `<span>PAR ${f('Europe/Paris')}</span><span>LDN ${f('Europe/London')}</span><span>NYC ${f('America/New_York')}</span><span>TYO ${f('Asia/Tokyo')}</span>`;
   const left = (t) => { const s = Math.max(0, Math.round((t - Date.now()) / 1000)); return s >= 60 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}` : `${s}s`; };
   const st = (name, s) => `<span class="${s.error ? 'down' : 'up'}">●</span> ${name} ${s.last ? 'maj ' + ago(s.last) : 'connexion…'}${s.next ? ' · next ' + left(s.next) : ''}${s.error ? ' · ' + esc(s.error) : ''}`;
-  $('#status').innerHTML = `${st('FX', schedule.fx)} <span class="sep">│</span> ${st('METALS', schedule.metals)}`;
+  $('#status').innerHTML = `${st('FX', schedule.fx)} <span class="sep">│</span> ${st('METALS', schedule.metals)} <span class="sep">│</span> ${st('COMMOD', schedule.history)}`;
 }
 
 // ── Démarrage ─────────────────────────────────────────────────

@@ -50,7 +50,7 @@ function sessions() {
 function render(el) {
   const list = allInstruments();
   const fx = list.filter((i) => i.kind === 'fx');
-  const metals = list.filter((i) => i.kind !== 'fx');
+  const byGroup = (g) => list.filter((i) => i.kind !== 'fx' && i.group === g);
   const brief = marketBrief(list);
   const v = valuation();
 
@@ -62,7 +62,9 @@ function render(el) {
         <div class="brief-body">${brief.paragraphs.map((p) => `<p>› ${esc(p)}</p>`).join('')}</div>
       </section>
       ${table('FOREX', fx, `Source : ${term('ECB reference rate')} — clôture quotidienne`)}
-      ${table('COMMODITIES', metals, `Source : ${term('Spot')} gold-api.com — actualisé chaque minute · <small>s</small> = variation depuis le début de session enregistrée`)}
+      ${table('METALS', byGroup('Metals'), `${term('Spot')} gold-api.com, actualisé chaque minute · historique ${term('Futures')} Yahoo Finance`)}
+      ${table('ENERGY', byGroup('Energy'), `${term('Futures')} Yahoo Finance — différé, mis à jour toutes les heures`)}
+      ${table('AGRICULTURE', byGroup('Agriculture'), `${term('Futures')} Yahoo Finance — cotés en ${term('USX', 'US cents')}, sauf le cacao (USD/t)`)}
     </div>
     <div class="col side">
       <section class="panel click" data-go="#/pf">
