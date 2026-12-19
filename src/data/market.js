@@ -39,7 +39,7 @@ for (const p of FX_PAIRS) instruments.set(p.id, blank(p, 'fx', { quoteCcy: p.quo
 for (const c of COMMODITIES) {
   instruments.set(c.id, blank(c, 'commodity', {
     quoteCcy: c.quote, baseCcy: c.spot || c.id,
-    source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot` : `${history.label} — différé, mis à jour toutes les heures`,
+    source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot` : `${c.group === 'Crypto' ? `Yahoo Finance (${c.yahoo})` : history.label} — différé, mis à jour toutes les heures`,
   }));
 }
 instruments.set('XAUEUR', blank({ id: 'XAUEUR', name: 'Gold in Euro', group: 'Metals', digits: 2 }, 'derived', { quoteCcy: 'EUR', baseCcy: 'XAU', source: 'XAUUSD ÷ EURUSD (BCE)' }));

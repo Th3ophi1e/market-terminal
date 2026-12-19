@@ -20,6 +20,8 @@ SYMBOLS = [
     "CL=F", "BZ=F", "NG=F",
     # Agricoles
     "ZW=F", "ZC=F", "ZS=F", "KC=F", "SB=F", "CC=F",
+    # Crypto
+    "BTC-USD",
 ]
 RANGE = "2y"
 OUT = Path(__file__).resolve().parent.parent / "data" / "history.json"

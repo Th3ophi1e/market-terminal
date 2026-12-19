@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.2.1',
+  version: '0.3.0',
 };
 
 export const BASE_CCY = 'USD';
@@ -48,6 +48,7 @@ export const COMMODITIES = [
   { id: 'COFFEE', yahoo: 'KC=F', name: 'Coffee Arabica', unit: 'lb', quote: 'USX', digits: 2, group: 'Agriculture' },
   { id: 'SUGAR', yahoo: 'SB=F', name: 'Sugar #11', unit: 'lb', quote: 'USX', digits: 2, group: 'Agriculture' },
   { id: 'COCOA', yahoo: 'CC=F', name: 'Cocoa', unit: 't', quote: 'USD', digits: 0, group: 'Agriculture' },
+  { id: 'BTCUSD', yahoo: 'BTC-USD', name: 'Bitcoin', unit: 'BTC', quote: 'USD', digits: 0, group: 'Crypto' },
 ];
 
 // Fréquences d'actualisation adaptées à chaque marché (réponse « D »).
@@ -63,6 +64,14 @@ export const PORTFOLIO = {
   initialCash: 100_000,
   maxLeverage: 10,
   defaultLeverage: 1,
+};
+
+// Archive minute (Parquet sur Cloudflare R2, alimentée chaque nuit par .github/workflows/minute-data.yml).
+// `live` : paire Binance interrogée directement par le navigateur pour les minutes du jour.
+export const MINUTE = {
+  baseUrl: 'https://pub-a68881b9e26945c58ba09b6c79bece73.r2.dev/minute',
+  duckdb: 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm',
+  live: { BTCUSD: 'BTCUSDT', EURUSD: 'EURUSDT', XAUUSD: 'PAXGUSDT' },
 };
 
 export const STORAGE_PREFIX = 'mi.v1.';

@@ -1,0 +1,50 @@
+name: Minute data
+
+# Archive minute (Parquet) publiée sur Cloudflare R2. Le site la lit directement depuis R2.
+on:
+  schedule:
+    # Chaque nuit : Binance publie la journée de la veille.
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Profondeur d'historique (jours)"
+        default: "730"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minute-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+      BUCKET: marketdatathp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyarrow
+      - name: Collect minute bars
+        run: python scripts/fetch_minute.py --out build --days "${{ inputs.days || '730' }}"
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          # R2 n'accepte pas toutes les sommes de contrôle ajoutées par défaut par les versions récentes d'aws-cli.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          aws s3 cp build/minute "s3://$BUCKET/minute" --recursive --exclude "catalog.json" \
+            --content-type application/octet-stream --cache-control "public, max-age=3600"
+          aws s3 cp build/minute/catalog.json "s3://$BUCKET/minute/catalog.json" \
+            --content-type application/json --cache-control "no-cache"
+          echo "Publié : $(find build/minute -name '*.parquet' | wc -l) fichiers Parquet"

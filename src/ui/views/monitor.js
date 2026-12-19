@@ -65,6 +65,7 @@ function render(el) {
       ${table('METALS', byGroup('Metals'), `${term('Spot')} gold-api.com, actualisé chaque minute · historique ${term('Futures')} Yahoo Finance`)}
       ${table('ENERGY', byGroup('Energy'), `${term('Futures')} Yahoo Finance — différé, mis à jour toutes les heures`)}
       ${table('AGRICULTURE', byGroup('Agriculture'), `${term('Futures')} Yahoo Finance — cotés en ${term('USX', 'US cents')}, sauf le cacao (USD/t)`)}
+      ${table('CRYPTO', byGroup('Crypto'), `Yahoo Finance — cotation 7 j/7, historique minute sur la fiche`)}
     </div>
     <div class="col side">
       <section class="panel click" data-go="#/pf">

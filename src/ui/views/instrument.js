@@ -4,6 +4,7 @@ import { analyze, MIN_POINTS } from '../../analysis/engine.js';
 import { sma, bollinger, rsi } from '../../analysis/indicators.js';
 import { placeOrder, valuation } from '../../portfolio/portfolio.js';
 import { renderChart } from '../chart.js';
+import { minuteCatalog, minuteBars } from '../../data/minute.js';
 import { term } from '../../glossary.js';
 import { $, $$, esc, sign, price, pct, fmt, biasTag, scoreBar, usd, signedUsd, ago, toast } from '../dom.js';
 
@@ -28,18 +29,16 @@ function head(inst) {
   </div>`;
 }
 
-function chart(inst) {
-  const el = $('#q-chart');
-  if (!el) return;
-  const full = inst.series;
+// Intervalles minute : [libellé, pas en minutes, fenêtre affichée en jours]
+const INTERVALS = [['1m', 1, 1], ['5m', 5, 5], ['15m', 15, 15], ['1h', 60, 90], ['4h', 240, 365]];
+let interval = 'D';
+let minuteMeta = null; // entrée du catalogue minute pour l'instrument affiché (null = pas d'archive)
+let intra = { key: null, at: 0, points: null, loading: null };
+
+function draw(el, inst, full, n, intraday) {
   const vals = full.map((p) => p.v);
-  const ranges = RANGES[inst.freq === 'daily' ? 'daily' : 'tick'];
-  if (!range || !ranges.some((r) => r[0] === range)) range = inst.freq === 'daily' ? '6M' : 'MAX';
-  const n = Math.min(full.length, ranges.find((r) => r[0] === range)[1]);
   const cut = (arr) => arr.slice(-n);
   const bb = bollinger(vals, 20, 2);
-  $('#q-ranges').innerHTML = ranges.map(([k]) => `<button class="${k === range ? 'on' : ''}" data-range="${k}">${k}</button>`).join('') +
-    `<button class="${showBands ? 'on' : ''}" data-bands="1">BOLL</button>`;
   renderChart(el, {
     series: cut(full),
     overlays: [
@@ -50,9 +49,59 @@ function chart(inst) {
     band: showBands ? { upper: cut(bb.upper), lower: cut(bb.lower) } : null,
     sub: { values: cut(rsi(vals, 14)), min: 0, max: 100, lines: [30, 70], label: 'RSI 14' },
     digits: inst.digits,
-    intraday: inst.freq !== 'daily',
+    intraday,
     height: 300,
   });
+}
+
+function controls(inst, ranges) {
+  const btn = (k, attr, on) => `<button class="${on ? 'on' : ''}" ${attr}="${k}">${k}</button>`;
+  const iv = minuteMeta ? INTERVALS.map(([k]) => btn(k, 'data-iv', interval === k)).join('') + '<span class="sep"></span>' : '';
+  $('#q-ranges').innerHTML = iv + ranges.map(([k]) => btn(k, 'data-range', interval === 'D' && k === range)).join('') +
+    '<span class="sep"></span>' + `<button class="${showBands ? 'on' : ''}" data-bands="1">BOLL</button>`;
+  const label = $('#q-chart-label');
+  if (label) label.textContent = interval === 'D' ? (inst.freq === 'daily' ? 'Daily close' : 'Intraday ticks') : `${interval} close`;
+  const note = $('#q-chart-note');
+  if (note) {
+    note.innerHTML = interval !== 'D' && minuteMeta
+      ? `Intervalle ${interval} : ${minuteMeta.proxy ? `équivalent ${esc(minuteMeta.symbol)} (Binance), à quelques pips du marché` : `Binance ${esc(minuteMeta.symbol)}`} · archive minute + minutes du jour en direct`
+      : '';
+  }
+}
+
+function intradayChart(inst, el) {
+  const [label, stepMin, days] = INTERVALS.find((x) => x[0] === interval);
+  const key = inst.id + ':' + label;
+  const fresh = intra.key === key && Date.now() - intra.at < 60_000;
+  if (!fresh && intra.loading !== key) {
+    intra.loading = key;
+    if (intra.key !== key) el.innerHTML = '<div class="chart-empty">Chargement des données minute…</div>';
+    const from = Date.now() - days * 864e5 - 220 * stepMin * 60_000; // marge pour la SMA 200
+    minuteBars(inst.id, stepMin, from)
+      .then((points) => {
+        intra = { key, at: Date.now(), points, loading: null };
+        if (current === inst.id && interval === label) chart(inst);
+      })
+      .catch((e) => {
+        intra.loading = null;
+        if (current === inst.id && interval === label) el.innerHTML = `<div class="chart-empty">Données minute indisponibles : ${esc(e.message || String(e))}</div>`;
+      });
+  }
+  if (intra.key !== key) return;
+  const since = Date.now() - days * 864e5;
+  const n = intra.points.filter((p) => p.t >= since).length;
+  draw(el, inst, intra.points, n, true);
+}
+
+function chart(inst) {
+  const el = $('#q-chart');
+  if (!el) return;
+  const ranges = RANGES[inst.freq === 'daily' ? 'daily' : 'tick'];
+  if (!range || !ranges.some((r) => r[0] === range)) range = inst.freq === 'daily' ? '6M' : 'MAX';
+  controls(inst, ranges);
+  if (interval !== 'D' && minuteMeta) return intradayChart(inst, el);
+  const n = Math.min(inst.series.length, ranges.find((r) => r[0] === range)[1]);
+  draw(el, inst, inst.series, n, inst.freq !== 'daily');
 }
 
 function analysisPanel(inst) {
@@ -155,13 +204,13 @@ function mount(el, [id]) {
     current = null;
     return;
   }
-  if (current !== inst.id) range = null;
+  if (current !== inst.id) { range = null; interval = 'D'; minuteMeta = null; }
   current = inst.id;
   el.innerHTML = `
     <section class="panel" id="q-head">${head(inst)}</section>
     <div class="cols">
       <div class="col main">
-        <section class="panel"><header><h2>CHART <small>${inst.freq === 'daily' ? 'Daily close' : 'Intraday ticks'}</small></h2><div class="ranges" id="q-ranges"></div></header><div id="q-chart" class="chart-wrap"></div></section>
+        <section class="panel"><header><h2>CHART <small id="q-chart-label"></small></h2><div class="ranges" id="q-ranges"></div></header><div id="q-chart" class="chart-wrap"></div><p id="q-chart-note" class="note"></p></section>
         <section class="panel" id="q-analysis">${analysisPanel(inst)}</section>
       </div>
       <div class="col side">
@@ -171,10 +220,16 @@ function mount(el, [id]) {
     </div>`;
   chart(inst);
   wireTicket(el, inst);
+  minuteCatalog().then((c) => {
+    if (current !== inst.id || !c.series[inst.id]) return;
+    minuteMeta = c.series[inst.id];
+    chart(inst);
+  });
   $('#q-ranges', el).addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.range) range = b.dataset.range;
+    if (b.dataset.range) { range = b.dataset.range; interval = 'D'; }
+    if (b.dataset.iv) interval = b.dataset.iv;
     if (b.dataset.bands) showBands = !showBands;
     chart(inst);
   });

@@ -20,11 +20,11 @@ function niceTicks(min, max, count = 5) {
   return out;
 }
 
-function timeLabel(t, intraday) {
+function timeLabel(t, intraday, multiDay) {
   const d = new Date(t);
-  return intraday
-    ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const day = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+  return intraday ? (multiDay ? `${day} ${hm}` : hm) : day;
 }
 
 /**
@@ -39,6 +39,7 @@ export function renderChart(el, opts) {
   const H = mainH + subH + 22;
   const L = 6, R = 70, T = 8;
   const n = series.length;
+  const multiDay = intraday && n > 1 && series[n - 1].t - series[0].t > 1.5 * 864e5;
   if (n < 2) {
     el.innerHTML = `<div class="chart-empty">Pas encore assez de données pour tracer le graphique (${n} point${n > 1 ? 's' : ''}).</div>`;
     return;
@@ -73,7 +74,7 @@ export function renderChart(el, opts) {
   const xticks = Math.max(2, Math.min(7, n, Math.floor(W / 120)));
   for (let k = 0; k < xticks; k++) {
     const i = Math.round((k / (xticks - 1)) * (n - 1));
-    svg += `<text class="axis" x="${x(i)}" y="${mainH + subH + 16}" text-anchor="${k === 0 ? 'start' : k === xticks - 1 ? 'end' : 'middle'}">${timeLabel(series[i].t, intraday)}</text>`;
+    svg += `<text class="axis" x="${x(i)}" y="${mainH + subH + 16}" text-anchor="${k === 0 ? 'start' : k === xticks - 1 ? 'end' : 'middle'}">${timeLabel(series[i].t, intraday, multiDay)}</text>`;
   }
   // Bandes de Bollinger
   if (band) {
