@@ -39,15 +39,16 @@ SCHEMA = pa.schema([("t", pa.int64()), ("o", pa.float64()), ("h", pa.float64()),
                     ("l", pa.float64()), ("c", pa.float64()), ("v", pa.float64())])
 ROW_GROUP = 10_080  # une semaine de minutes : le site ne lit que les semaines demandées
 DAY_MS = 86_400_000
+UA = {"User-Agent": "market-terminal/0.3 (+https://github.com/Th3ophi1e/market-terminal)"}
 
 
 def get(url, tries=3):
     for attempt in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (403, 404):  # absent (R2 répond 403 ou 404 pour un fichier inexistant)
                 return None
             if attempt == tries - 1:
                 raise
