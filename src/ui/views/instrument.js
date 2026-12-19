@@ -3,7 +3,7 @@ import { getInstrument, unitValueUSD } from '../../data/market.js';
 import { analyze, MIN_POINTS } from '../../analysis/engine.js';
 import { sma, bollinger, rsi } from '../../analysis/indicators.js';
 import { placeOrder, valuation } from '../../portfolio/portfolio.js';
-import { renderChart } from '../chart.js';
+import { zoomableChart } from '../chart.js';
 import { minuteCatalog, minuteBars } from '../../data/minute.js';
 import { term } from '../../glossary.js';
 import { $, $$, esc, sign, price, pct, fmt, biasTag, scoreBar, usd, signedUsd, ago, toast } from '../dom.js';
@@ -37,17 +37,18 @@ let intra = { key: null, at: 0, points: null, loading: null };
 
 function draw(el, inst, full, n, intraday) {
   const vals = full.map((p) => p.v);
-  const cut = (arr) => arr.slice(-n);
   const bb = bollinger(vals, 20, 2);
-  renderChart(el, {
-    series: cut(full),
+  zoomableChart(el, {
+    series: full,
+    initial: n,
+    zoomKey: `${inst.id}:${interval}:${interval === 'D' ? range : ''}`,
     overlays: [
-      { values: cut(sma(vals, 20)), cls: 'sma20', label: 'SMA 20' },
-      { values: cut(sma(vals, 50)), cls: 'sma50', label: 'SMA 50' },
-      ...(vals.length >= 200 ? [{ values: cut(sma(vals, 200)), cls: 'sma200', label: 'SMA 200' }] : []),
+      { values: sma(vals, 20), cls: 'sma20', label: 'SMA 20' },
+      { values: sma(vals, 50), cls: 'sma50', label: 'SMA 50' },
+      ...(vals.length >= 200 ? [{ values: sma(vals, 200), cls: 'sma200', label: 'SMA 200' }] : []),
     ],
-    band: showBands ? { upper: cut(bb.upper), lower: cut(bb.lower) } : null,
-    sub: { values: cut(rsi(vals, 14)), min: 0, max: 100, lines: [30, 70], label: 'RSI 14' },
+    band: showBands ? { upper: bb.upper, lower: bb.lower } : null,
+    sub: { values: rsi(vals, 14), min: 0, max: 100, lines: [30, 70], label: 'RSI 14' },
     digits: inst.digits,
     intraday,
     height: 300,
