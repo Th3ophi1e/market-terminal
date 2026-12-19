@@ -259,3 +259,36 @@ svg.chart { display: block; width: 100%; height: auto; }
   .status { display: none; }
   .zoomtools .muted { display: none; }
 }
+
+/* ── Graphique de trading (bougies) ─────────────────────────── */
+.tv-panel { padding: 0; overflow: hidden; }
+.tv { display: flex; flex-direction: column; background: var(--panel); }
+.tv-toolbar, .tv-footer { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-wrap: wrap; }
+.tv-toolbar { border-bottom: 1px solid var(--line); }
+.tv-footer { border-top: 1px solid var(--line); }
+.tv-div { width: 1px; height: 20px; background: var(--line); }
+.tv-seg { display: flex; gap: 2px; }
+.tv button { background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.tv button:hover { background: var(--hover); color: var(--text); }
+.tv button.on { background: var(--accent-soft); color: var(--accent); border-color: rgba(91,141,239,0.35); }
+.tv-tools { margin-left: auto; display: flex; gap: 2px; }
+.tv-menu { position: relative; }
+.tv-pop { position: absolute; top: 32px; left: 0; z-index: 20; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px; min-width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.tv-pop label { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.tv-pop label:hover { background: var(--hover); }
+.tv-host { position: relative; height: 520px; }
+.tv-host.drawing { cursor: crosshair; }
+.tv-legend { position: absolute; top: 8px; left: 10px; z-index: 5; pointer-events: none; font-size: 12px; line-height: 1.6; }
+.tv-legend .tv-l1 { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.tv-legend .tv-l2 { display: flex; gap: 10px; flex-wrap: wrap; }
+.tv-legend b { font-weight: 600; }
+.tv-legend .up { color: var(--up); } .tv-legend .down { color: var(--down); }
+.tv-msg[hidden], .tv-pop[hidden] { display: none; }
+.tv-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); z-index: 6; background: rgba(21,26,35,0.6); }
+.tv-note { margin-left: auto; color: var(--faint); font-size: 11.5px; }
+.tv.tv-fullscreen { height: 100vh; }
+.tv.tv-fullscreen .tv-host { flex: 1; height: auto; }
+@media (max-width: 760px) {
+  .tv-host { height: 380px; }
+  .tv-note { display: none; }
+}

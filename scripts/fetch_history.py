@@ -22,6 +22,9 @@ SYMBOLS = [
     "ZW=F", "ZC=F", "ZS=F", "KC=F", "SB=F", "CC=F",
     # Crypto
     "BTC-USD",
+    # Forex (bougies quotidiennes ; les cours de référence restent ceux de la BCE)
+    "EURUSD=X", "GBPUSD=X", "JPY=X", "CHF=X", "AUDUSD=X", "CAD=X", "NZDUSD=X",
+    "EURGBP=X", "EURJPY=X", "EURCHF=X", "GBPJPY=X", "CNY=X", "MXN=X", "BRL=X",
 ]
 RANGE = "2y"
 OUT = Path(__file__).resolve().parent.parent / "data" / "history.json"
@@ -40,19 +43,29 @@ def fetch(symbol):
                 raise
             time.sleep(2 * (attempt + 1))
     meta = res["meta"]
-    closes = res["indicators"]["quote"][0]["close"]
-    t, c = [], []
-    for ts, v in zip(res.get("timestamp", []), closes):
-        if v is not None:
-            t.append(ts)
-            c.append(float(f"{v:.6g}"))
-    return {
+    q = res["indicators"]["quote"][0]
+    r6 = lambda x: float(f"{x:.6g}")
+    t, o, h, l, c, v = [], [], [], [], [], []
+    for i, ts in enumerate(res.get("timestamp", [])):
+        cl = q["close"][i]
+        if cl is None:
+            continue
+        op, hi, lo = q["open"][i], q["high"][i], q["low"][i]
+        t.append(ts)
+        c.append(r6(cl))
+        o.append(r6(op if op is not None else cl))
+        h.append(r6(max(x for x in (hi, op, cl) if x is not None)))
+        l.append(r6(min(x for x in (lo, op, cl) if x is not None)))
+        v.append(int(q["volume"][i] or 0))
+    out = {
         "currency": meta.get("currency"),
         "last": meta.get("regularMarketPrice"),
         "lastTime": meta.get("regularMarketTime"),
-        "t": t,
-        "c": c,
+        "t": t, "o": o, "h": h, "l": l, "c": c,
     }
+    if any(v):
+        out["v"] = v  # pas de volume pour le Forex
+    return out
 
 
 def main():

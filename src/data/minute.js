@@ -38,7 +38,7 @@ async function liveMinutes(id, fromMs) {
     if (!r.ok) break;
     const rows = await r.json();
     if (!rows.length) break;
-    rows.forEach((k) => out.push({ t: k[0], c: +k[4] }));
+    rows.forEach((k) => out.push({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
     start = rows.at(-1)[0] + 60_000;
     if (rows.length < 1000) break;
   }
@@ -46,31 +46,33 @@ async function liveMinutes(id, fromMs) {
 }
 
 /**
- * Clôtures agrégées par pas de `stepMin` minutes depuis `fromMs` : [{t, v}].
- * L'archive est lue en SQL (seuls les blocs d'une semaine concernés sont téléchargés).
+ * Bougies de `stepMin` minutes depuis `fromMs` : [{t, o, h, l, c, v}].
+ * L'archive est lue en SQL (seuls les blocs d'une semaine concernés sont téléchargés),
+ * puis complétée par les minutes du jour lues en direct.
  */
 export async function minuteBars(id, stepMin, fromMs) {
   const meta = (await minuteCatalog()).series[id];
   if (!meta) return [];
   const step = stepMin * 60_000;
   const years = Object.keys(meta.years).filter((y) => Date.UTC(+y + 1, 0, 1) > fromMs);
-  let points = [];
+  let bars = [];
   if (years.length) {
     const files = years.map((y) => `'${MINUTE.baseUrl}/${id}/${y}.parquet'`).join(', ');
     const conn = await connect();
     const res = await conn.query(
-      `SELECT (t // ${step}) * ${step} AS b, arg_max(c, t) AS c
+      `SELECT (t // ${step}) * ${step} AS b, arg_min(o, t) AS o, max(h) AS h, min(l) AS l, arg_max(c, t) AS c, sum(v) AS v
        FROM read_parquet([${files}]) WHERE t >= ${Math.floor(fromMs)} GROUP BY b ORDER BY b`);
-    points = res.toArray().map((r) => ({ t: Number(r.b), v: r.c }));
+    bars = res.toArray().map((r) => ({ t: Number(r.b), o: r.o, h: r.h, l: r.l, c: r.c, v: r.v }));
   }
-  const after = Math.max(meta.last + 60_000, fromMs);
-  const live = await liveMinutes(id, after).catch(() => []);
-  const buckets = new Map();
-  live.forEach((m) => buckets.set(Math.floor(m.t / step) * step, m.c));
-  const lastArchived = points.at(-1)?.t ?? -Infinity;
-  for (const [t, v] of buckets) {
-    if (t === lastArchived) points[points.length - 1].v = v; // bougie à cheval : la minute live la plus récente l'emporte
-    else if (t > lastArchived) points.push({ t, v });
+  const live = await liveMinutes(id, Math.max(meta.last + 60_000, fromMs)).catch(() => []);
+  for (const m of live) {
+    const t = Math.floor(m.t / step) * step;
+    const last = bars.at(-1);
+    if (last && last.t === t) {
+      last.h = Math.max(last.h, m.h); last.l = Math.min(last.l, m.l); last.c = m.c; last.v += m.v;
+    } else if (!last || t > last.t) {
+      bars.push({ ...m, t });
+    }
   }
-  return points;
+  return bars;
 }

@@ -127,6 +127,12 @@ async function loadFx() {
  * Les métaux ont un prix spot temps réel : l'historique (contrat future) est ramené
  * au niveau du spot par un ratio, pour éviter un saut artificiel dû à l'écart future/spot.
  */
+// Bougies quotidiennes (graphique) depuis data/history.json, éventuellement remises à l'échelle.
+function ohlcFrom(h, k = 1) {
+  if (!h?.o) return null;
+  return h.t.map((t, i) => ({ t: t * 1000, o: h.o[i] * k, h: h.h[i] * k, l: h.l[i] * k, c: h.c[i] * k, v: h.v ? h.v[i] : null }));
+}
+
 function buildCommodity(c) {
   const inst = instruments.get(c.id);
   const h = hist?.series?.[c.yahoo];
@@ -137,10 +143,17 @@ function buildCommodity(c) {
   if (spot) { lastPrice = spot.price; lastTime = spot.updatedAt; }
   else if (h?.last != null) { lastPrice = h.last; lastTime = (h.lastTime || h.t.at(-1)) * 1000; }
 
+  let k = 1;
   if (spot && series.length) {
     const ref = h.last ?? series.at(-1).v;
-    const k = spot.price / ref;
+    k = spot.price / ref;
     series = series.map((p) => ({ t: p.t, v: p.v * k }));
+  }
+  inst.ohlc = ohlcFrom(h, k);
+  if (inst.ohlc?.length && spot) {
+    const bar = inst.ohlc.at(-1);
+    if (dayKey(bar.t) === dayKey(spot.updatedAt)) Object.assign(bar, { c: spot.price, h: Math.max(bar.h, spot.price), l: Math.min(bar.l, spot.price) });
+    else inst.ohlc.push({ t: spot.updatedAt, o: bar.c, h: Math.max(bar.c, spot.price), l: Math.min(bar.c, spot.price), c: spot.price, v: null });
   }
   if (lastPrice != null) {
     const point = { t: lastTime, v: lastPrice };
@@ -182,6 +195,7 @@ function rebuildDerived() {
 
 function rebuildCommodities() {
   COMMODITIES.forEach(buildCommodity);
+  for (const p of FX_PAIRS) instruments.get(p.id).ohlc = ohlcFrom(hist?.series?.[p.yahoo]);
   rebuildDerived();
 }
 

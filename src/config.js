@@ -6,27 +6,28 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.3.2',
+  version: '0.4.0',
 };
 
 export const BASE_CCY = 'USD';
 
 // Paires Forex : prix = combien de `quote` pour 1 `base`.
+// `yahoo` : symbole des bougies quotidiennes (graphique) ; les cours et analyses restent ceux de la BCE.
 export const FX_PAIRS = [
-  { id: 'EURUSD', base: 'EUR', quote: 'USD', name: 'Euro / US Dollar', digits: 4, group: 'Majors' },
-  { id: 'GBPUSD', base: 'GBP', quote: 'USD', name: 'British Pound / US Dollar', digits: 4, group: 'Majors' },
-  { id: 'USDJPY', base: 'USD', quote: 'JPY', name: 'US Dollar / Japanese Yen', digits: 2, group: 'Majors' },
-  { id: 'USDCHF', base: 'USD', quote: 'CHF', name: 'US Dollar / Swiss Franc', digits: 4, group: 'Majors' },
-  { id: 'AUDUSD', base: 'AUD', quote: 'USD', name: 'Australian Dollar / US Dollar', digits: 4, group: 'Majors' },
-  { id: 'USDCAD', base: 'USD', quote: 'CAD', name: 'US Dollar / Canadian Dollar', digits: 4, group: 'Majors' },
-  { id: 'NZDUSD', base: 'NZD', quote: 'USD', name: 'New Zealand Dollar / US Dollar', digits: 4, group: 'Majors' },
-  { id: 'EURGBP', base: 'EUR', quote: 'GBP', name: 'Euro / British Pound', digits: 4, group: 'Crosses' },
-  { id: 'EURJPY', base: 'EUR', quote: 'JPY', name: 'Euro / Japanese Yen', digits: 2, group: 'Crosses' },
-  { id: 'EURCHF', base: 'EUR', quote: 'CHF', name: 'Euro / Swiss Franc', digits: 4, group: 'Crosses' },
-  { id: 'GBPJPY', base: 'GBP', quote: 'JPY', name: 'British Pound / Japanese Yen', digits: 2, group: 'Crosses' },
-  { id: 'USDCNY', base: 'USD', quote: 'CNY', name: 'US Dollar / Chinese Yuan', digits: 4, group: 'Emerging' },
-  { id: 'USDMXN', base: 'USD', quote: 'MXN', name: 'US Dollar / Mexican Peso', digits: 4, group: 'Emerging' },
-  { id: 'USDBRL', base: 'USD', quote: 'BRL', name: 'US Dollar / Brazilian Real', digits: 4, group: 'Emerging' },
+  { id: 'EURUSD', yahoo: 'EURUSD=X', base: 'EUR', quote: 'USD', name: 'Euro / US Dollar', digits: 4, group: 'Majors' },
+  { id: 'GBPUSD', yahoo: 'GBPUSD=X', base: 'GBP', quote: 'USD', name: 'British Pound / US Dollar', digits: 4, group: 'Majors' },
+  { id: 'USDJPY', yahoo: 'JPY=X', base: 'USD', quote: 'JPY', name: 'US Dollar / Japanese Yen', digits: 2, group: 'Majors' },
+  { id: 'USDCHF', yahoo: 'CHF=X', base: 'USD', quote: 'CHF', name: 'US Dollar / Swiss Franc', digits: 4, group: 'Majors' },
+  { id: 'AUDUSD', yahoo: 'AUDUSD=X', base: 'AUD', quote: 'USD', name: 'Australian Dollar / US Dollar', digits: 4, group: 'Majors' },
+  { id: 'USDCAD', yahoo: 'CAD=X', base: 'USD', quote: 'CAD', name: 'US Dollar / Canadian Dollar', digits: 4, group: 'Majors' },
+  { id: 'NZDUSD', yahoo: 'NZDUSD=X', base: 'NZD', quote: 'USD', name: 'New Zealand Dollar / US Dollar', digits: 4, group: 'Majors' },
+  { id: 'EURGBP', yahoo: 'EURGBP=X', base: 'EUR', quote: 'GBP', name: 'Euro / British Pound', digits: 4, group: 'Crosses' },
+  { id: 'EURJPY', yahoo: 'EURJPY=X', base: 'EUR', quote: 'JPY', name: 'Euro / Japanese Yen', digits: 2, group: 'Crosses' },
+  { id: 'EURCHF', yahoo: 'EURCHF=X', base: 'EUR', quote: 'CHF', name: 'Euro / Swiss Franc', digits: 4, group: 'Crosses' },
+  { id: 'GBPJPY', yahoo: 'GBPJPY=X', base: 'GBP', quote: 'JPY', name: 'British Pound / Japanese Yen', digits: 2, group: 'Crosses' },
+  { id: 'USDCNY', yahoo: 'CNY=X', base: 'USD', quote: 'CNY', name: 'US Dollar / Chinese Yuan', digits: 4, group: 'Emerging' },
+  { id: 'USDMXN', yahoo: 'MXN=X', base: 'USD', quote: 'MXN', name: 'US Dollar / Mexican Peso', digits: 4, group: 'Emerging' },
+  { id: 'USDBRL', yahoo: 'BRL=X', base: 'USD', quote: 'BRL', name: 'US Dollar / Brazilian Real', digits: 4, group: 'Emerging' },
 ];
 
 // Matières premières.

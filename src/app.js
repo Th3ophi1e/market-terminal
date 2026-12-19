@@ -19,6 +19,7 @@ let active = null;
 function route() {
   const [name = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const v = ROUTES[name.toLowerCase()] || monitor;
+  active?.unmount?.();
   active = v;
   v.mount(view, params.map(decodeURIComponent));
   document.querySelectorAll('.fkeys a').forEach((a) => a.classList.toggle('on', a.dataset.v === v.title));
