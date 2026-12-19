@@ -185,7 +185,7 @@ function drawZoom(el) {
     overlays: (opts.overlays || []).map((o) => ({ ...o, values: sl(o.values) })),
     band: opts.band && { upper: sl(opts.band.upper), lower: sl(opts.band.lower) },
     sub: opts.sub && { ...opts.sub, values: sl(opts.sub.values) },
-    toolbar: zoomed ? `${end - start} pts` : 'zoom',
+    toolbar: zoomed ? `${end - start} pts` : 'Molette / pincer : zoom · Glisser : déplacer · Double-clic : revenir',
   });
 }
 
@@ -223,6 +223,22 @@ function wireZoom(el) {
     const frac = Math.max(0, Math.min(1, (e.clientX - p.left) / p.width));
     zoomAt(frac, Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
   }, { passive: false });
+
+  // Pincement sur trackpad dans Safari (événements « gesture », propres à WebKit)
+  let gesture = null;
+  el.addEventListener('gesturestart', (e) => {
+    const p = plot();
+    if (!p) return;
+    e.preventDefault();
+    gesture = { size: el._zoom.size, frac: Math.max(0, Math.min(1, (e.clientX - p.left) / p.width)) };
+  });
+  el.addEventListener('gesturechange', (e) => {
+    if (!gesture) return;
+    e.preventDefault();
+    const target = gesture.size / Math.max(0.05, e.scale);
+    zoomAt(gesture.frac, target / el._zoom.size);
+  });
+  el.addEventListener('gestureend', (e) => { if (gesture) { e.preventDefault(); gesture = null; } });
 
   let drag = null;
   el.addEventListener('pointerdown', (e) => {

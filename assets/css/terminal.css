@@ -257,4 +257,5 @@ svg.chart { display: block; width: 100%; height: auto; }
   .glossary { grid-template-columns: 1fr; }
   .glossary dd { border-bottom: 1px solid var(--line); }
   .status { display: none; }
+  .zoomtools .muted { display: none; }
 }

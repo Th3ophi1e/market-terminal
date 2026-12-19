@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.3.1',
+  version: '0.3.2',
 };
 
 export const BASE_CCY = 'USD';

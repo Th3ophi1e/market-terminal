@@ -29,6 +29,9 @@ jobs:
         # En cas d'échec, on publie la version de data/history.json présente dans le dépôt.
         continue-on-error: true
         run: python3 scripts/fetch_history.py
+      - name: Stamp file versions
+        # Force les navigateurs à charger les nouveaux fichiers après chaque déploiement.
+        run: python3 scripts/stamp_version.py "${GITHUB_SHA::7}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
