@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.5.0',
+  version: '0.6.0',
 };
 
 export const BASE_CCY = 'USD';
@@ -54,6 +54,16 @@ export const COMMODITIES = [
   { id: 'SOLUSD', yahoo: 'SOL-USD', name: 'Solana', unit: 'SOL', quote: 'USD', digits: 2, group: 'Crypto' },
   { id: 'XRPUSD', yahoo: 'XRP-USD', name: 'XRP', unit: 'XRP', quote: 'USD', digits: 4, group: 'Crypto' },
   { id: 'BNBUSD', yahoo: 'BNB-USD', name: 'BNB', unit: 'BNB', quote: 'USD', digits: 2, group: 'Crypto' },
+  // Actions (Nasdaq) et indices : Yahoo Finance, différé.
+  { id: 'ANT', yahoo: 'ANT', name: 'Anthropic', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'NVDA', yahoo: 'NVDA', name: 'Nvidia', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'MSFT', yahoo: 'MSFT', name: 'Microsoft', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'GOOGL', yahoo: 'GOOGL', name: 'Alphabet (Google)', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'AMZN', yahoo: 'AMZN', name: 'Amazon', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'AAPL', yahoo: 'AAPL', name: 'Apple', unit: 'action', quote: 'USD', digits: 2, group: 'Stocks' },
+  { id: 'SPX', yahoo: '^GSPC', name: 'S&P 500', unit: 'pt', quote: 'USD', digits: 2, group: 'Indices' },
+  { id: 'NASDAQ', yahoo: '^IXIC', name: 'Nasdaq Composite', unit: 'pt', quote: 'USD', digits: 2, group: 'Indices' },
+  { id: 'CAC40', yahoo: '^FCHI', name: 'CAC 40', unit: 'pt', quote: 'EUR', digits: 2, group: 'Indices' },
 ];
 
 // Fréquences d'actualisation adaptées à chaque marché (réponse « D »).

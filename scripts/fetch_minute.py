@@ -51,6 +51,8 @@ YAHOO = {
     "XAGUSD": "SI=F", "XPTUSD": "PL=F", "XPDUSD": "PA=F", "HGUSD": "HG=F",
     "WTI": "CL=F", "BRENT": "BZ=F", "NATGAS": "NG=F",
     "WHEAT": "ZW=F", "CORN": "ZC=F", "SOYBEAN": "ZS=F", "COFFEE": "KC=F", "SUGAR": "SB=F", "COCOA": "CC=F",
+    "ANT": "ANT", "NVDA": "NVDA", "MSFT": "MSFT", "GOOGL": "GOOGL", "AMZN": "AMZN", "AAPL": "AAPL",
+    "SPX": "^GSPC", "NASDAQ": "^IXIC", "CAC40": "^FCHI",
 }
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1m&period1={}&period2={}"
 BASE = "https://data.binance.vision/data/spot"

@@ -10,6 +10,7 @@ Usage : python3 scripts/fetch_history.py
 import json
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -22,6 +23,8 @@ SYMBOLS = [
     "ZW=F", "ZC=F", "ZS=F", "KC=F", "SB=F", "CC=F",
     # Crypto
     "BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD",
+    # Actions et indices
+    "ANT", "NVDA", "MSFT", "GOOGL", "AMZN", "AAPL", "^GSPC", "^IXIC", "^FCHI",
     # Forex (bougies quotidiennes ; les cours de référence restent ceux de la BCE)
     "EURUSD=X", "GBPUSD=X", "JPY=X", "CHF=X", "AUDUSD=X", "CAD=X", "NZDUSD=X",
     "EURGBP=X", "EURJPY=X", "EURCHF=X", "GBPJPY=X", "CNY=X", "MXN=X", "BRL=X",
@@ -32,7 +35,7 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; market-terminal/0.2)"}
 
 
 def fetch(symbol):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={RANGE}&interval=1d"
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range={RANGE}&interval=1d"
     for attempt in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:

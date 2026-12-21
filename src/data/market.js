@@ -41,6 +41,7 @@ for (const c of COMMODITIES) {
     quoteCcy: c.quote, baseCcy: c.spot || c.id,
     source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot`
       : c.group === 'Crypto' ? `Binance ${MINUTE.live[c.id] || ''} en direct · historique Yahoo Finance (${c.yahoo})`
+      : ['Stocks', 'Indices'].includes(c.group) ? `Yahoo Finance (${c.yahoo}) — différé, mis à jour toutes les heures`
       : `${history.label} — différé, mis à jour toutes les heures`,
   }));
 }
