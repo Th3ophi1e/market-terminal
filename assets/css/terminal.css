@@ -292,3 +292,28 @@ svg.chart { display: block; width: 100%; height: auto; }
   .tv-host { height: 380px; }
   .tv-note { display: none; }
 }
+.tv-draw { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; font-size: 11px; font-family: var(--font); }
+.tv-draw.active { pointer-events: all; cursor: crosshair; }
+.tv-draw .hit { stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: pointer; }
+.tv-draw .hit-fill { pointer-events: stroke; cursor: pointer; }
+.tv-draw.active .hit, .tv-draw.active .hit-fill { pointer-events: none; }
+.tv-draw .dw:hover line:not(.hit), .tv-draw .dw:hover rect { filter: brightness(1.35); }
+.tv-drawtools button { min-width: 30px; }
+
+/* ── Ticket : types d'ordre, TP / SL, ordres en attente ─────── */
+.typesel { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+.typesel button { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 5px 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.typesel button.on { background: var(--hover); color: var(--text); }
+.brk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.brk label span { display: flex; align-items: center; gap: 5px; }
+.brk input:disabled { opacity: 0.45; }
+#t-risk { min-height: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pos-box, .orders-box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; display: grid; gap: 6px; }
+.pos-actions { display: flex; gap: 6px; }
+.pos-actions button, .ord-row button { flex: 1; background: var(--hover); border: 1px solid var(--line-2); color: var(--text); border-radius: 6px; padding: 6px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.pos-actions button.sell { color: var(--down); }
+.ord-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.ord-row span:nth-child(2) { flex: 1; color: var(--muted); }
+.ord-row button { flex: 0 0 auto; padding: 2px 8px; }
+.ticket input[type="checkbox"] { width: auto; padding: 0; margin: 0; accent-color: var(--accent); }
+.ticket label[hidden] { display: none; }

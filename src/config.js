@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.4.0',
+  version: '0.5.0',
 };
 
 export const BASE_CCY = 'USD';
@@ -50,6 +50,10 @@ export const COMMODITIES = [
   { id: 'SUGAR', yahoo: 'SB=F', name: 'Sugar #11', unit: 'lb', quote: 'USX', digits: 2, group: 'Agriculture' },
   { id: 'COCOA', yahoo: 'CC=F', name: 'Cocoa', unit: 't', quote: 'USD', digits: 0, group: 'Agriculture' },
   { id: 'BTCUSD', yahoo: 'BTC-USD', name: 'Bitcoin', unit: 'BTC', quote: 'USD', digits: 0, group: 'Crypto' },
+  { id: 'ETHUSD', yahoo: 'ETH-USD', name: 'Ether', unit: 'ETH', quote: 'USD', digits: 2, group: 'Crypto' },
+  { id: 'SOLUSD', yahoo: 'SOL-USD', name: 'Solana', unit: 'SOL', quote: 'USD', digits: 2, group: 'Crypto' },
+  { id: 'XRPUSD', yahoo: 'XRP-USD', name: 'XRP', unit: 'XRP', quote: 'USD', digits: 4, group: 'Crypto' },
+  { id: 'BNBUSD', yahoo: 'BNB-USD', name: 'BNB', unit: 'BNB', quote: 'USD', digits: 2, group: 'Crypto' },
 ];
 
 // Fréquences d'actualisation adaptées à chaque marché (réponse « D »).
@@ -72,7 +76,7 @@ export const PORTFOLIO = {
 export const MINUTE = {
   baseUrl: 'https://pub-a68881b9e26945c58ba09b6c79bece73.r2.dev/minute',
   duckdb: 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm',
-  live: { BTCUSD: 'BTCUSDT', EURUSD: 'EURUSDT', XAUUSD: 'PAXGUSDT' },
+  live: { BTCUSD: 'BTCUSDT', EURUSD: 'EURUSDT', XAUUSD: 'PAXGUSDT', ETHUSD: 'ETHUSDT', SOLUSD: 'SOLUSDT', XRPUSD: 'XRPUSDT', BNBUSD: 'BNBUSDT' },
 };
 
 export const STORAGE_PREFIX = 'mi.v1.';

@@ -7,6 +7,7 @@ import { minuteBars } from '../data/minute.js';
 import { storage } from '../data/storage.js';
 import { fmt } from '../analysis/engine.js';
 import { esc } from './dom.js';
+import { Drawings, TOOLS } from './drawings.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.mjs';
 let libP = null;
@@ -33,7 +34,6 @@ export class TradingChart {
     this.bars = [];
     this.loadedAt = 0;
     this.token = 0;
-    this.drawMode = false;
     this.prefs = prefs();
     this.root.innerHTML = `
       <div class="tv-toolbar">
@@ -47,9 +47,12 @@ export class TradingChart {
           <button data-role="ind-btn">Indicateurs ▾</button>
           <div class="tv-pop" hidden>${INDICATORS.map(([k, l]) => `<label><input type="checkbox" data-ind="${k}"> ${l}</label>`).join('')}</div>
         </div>
+        <span class="tv-div"></span>
+        <div class="tv-seg tv-drawtools">${TOOLS.map(([k, icon, title]) => `<button data-draw="${k}" title="${title}">${icon}</button>`).join('')}
+          <button data-tool="undo" title="Annuler le dernier dessin">↶</button>
+          <button data-tool="clear" title="Effacer tous les dessins de cet instrument (double-clic sur un dessin : le supprimer seul)">🗑</button>
+        </div>
         <div class="tv-tools">
-          <button data-tool="hline" title="Tracer une ligne de prix horizontale (clic sur le graphique)">─ Ligne de prix</button>
-          <button data-tool="clear" title="Effacer les lignes de prix de cet instrument">Effacer</button>
           <button data-tool="fit" title="Recentrer sur les dernières bougies">⟲</button>
           <button data-tool="full" title="Plein écran">⤢</button>
         </div>
@@ -62,6 +65,8 @@ export class TradingChart {
     this.host = root.querySelector('.tv-host');
     this.legend = root.querySelector('.tv-legend');
     this.msg = root.querySelector('.tv-msg');
+    this.draw = new Drawings(this);
+    this.tradeLines = [];
     this.wire();
     this.syncToolbar();
   }
@@ -88,12 +93,16 @@ export class TradingChart {
       this.savePrefs();
       this.rebuild(true);
     });
-    r.querySelector('.tv-tools').addEventListener('click', (e) => {
+    r.querySelector('.tv-drawtools').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-draw]');
+      if (b) this.draw.setTool(b.dataset.draw);
+    });
+    r.querySelector('.tv-toolbar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]');
       if (!b) return;
       const t = b.dataset.tool;
-      if (t === 'hline') { this.drawMode = !this.drawMode; this.syncToolbar(); }
-      if (t === 'clear') { storage.set(this.linesKey(), []); this.drawLines(); }
+      if (t === 'undo') this.draw.undo();
+      if (t === 'clear' && confirm('Effacer tous les dessins de ' + this.inst.id + ' ?')) this.draw.clear();
       if (t === 'fit') this.showLast();
       if (t === 'full') this.toggleFullscreen();
     });
@@ -107,7 +116,6 @@ export class TradingChart {
   }
 
   savePrefs() { storage.set(PREFS_KEY, this.prefs); }
-  linesKey() { return `chart.lines.${this.inst?.id}`; }
 
   syncToolbar() {
     const r = this.root;
@@ -115,12 +123,11 @@ export class TradingChart {
     r.querySelector('[data-role="iv"]').innerHTML = ivs.map((k) => `<button data-iv="${k}" class="${k === this.interval ? 'on' : ''}">${k === 'D' ? '1D' : k}</button>`).join('');
     r.querySelectorAll('[data-type]').forEach((b) => b.classList.toggle('on', b.dataset.type === this.prefs.type));
     r.querySelectorAll('[data-ind]').forEach((c) => { c.checked = !!this.prefs.ind[c.dataset.ind]; });
-    r.querySelector('[data-tool="hline"]').classList.toggle('on', this.drawMode);
-    this.host.classList.toggle('drawing', this.drawMode);
+    r.querySelectorAll('[data-draw]').forEach((b) => b.classList.toggle('on', b.dataset.draw === this.draw?.tool));
     const note = r.querySelector('.tv-note');
     const src = this.interval === 'D'
       ? (this.inst?.kind === 'fx' ? 'Bougies quotidiennes Yahoo Finance' : 'Bougies quotidiennes')
-      : this.minute?.proxy ? `Bougies ${this.interval} : équivalent ${esc(this.minute.symbol)} (Binance)` : `Bougies ${this.interval} : Binance ${esc(this.minute?.symbol || '')}`;
+      : `Bougies ${this.interval} : ${this.minute?.proxy ? 'équivalent ' : ''}${esc(this.minute?.source || '')}${this.minute?.live === false ? ' · différé, mis à jour chaque heure' : ''}`;
     note.innerHTML = src;
     note.title = 'Molette ou pincement : zoom · glisser : se déplacer · glisser l\'échelle des prix ou du temps : étirer · double-clic sur une échelle : la réinitialiser';
   }
@@ -129,7 +136,7 @@ export class TradingChart {
   async setInstrument(inst, minuteMeta) {
     const changed = this.inst?.id !== inst.id;
     this.inst = inst;
-    if (changed) { this.interval = 'D'; this.bars = []; this.minute = null; this.drawMode = false; }
+    if (changed) { this.interval = 'D'; this.bars = []; this.minute = null; if (this.draw.tool) this.draw.setTool(this.draw.tool); this.draw.measure = null; }
     if (minuteMeta !== undefined) this.minute = minuteMeta;
     this.syncToolbar();
     await this.load(changed);
@@ -191,7 +198,7 @@ export class TradingChart {
     const L = await lib();
     if (!this.inst) return;
     const keepRange = !reset && this.chart ? this.chart.timeScale().getVisibleLogicalRange() : null;
-    if (this.chart) { this.chart.remove(); this.chart = null; }
+    if (this.chart) { this.draw.detach(); this.chart.remove(); this.chart = null; }
     const text = css('--muted') || '#8b95a7', grid = '#1d2330', up = css('--up') || '#34c38f', down = css('--down') || '#f06a6a';
     const digits = this.inst.digits;
     const chart = L.createChart(this.host, {
@@ -246,9 +253,9 @@ export class TradingChart {
 
     this.times = times;
     this.barsShown = bars;
-    this.drawLines();
+    this.drawTradeLines();
+    this.draw.attach(chart, this.main);
     chart.subscribeCrosshairMove((p) => this.updateLegend(p));
-    chart.subscribeClick((p) => this.onClick(p));
     this.updateLegend(null);
     if (keepRange) chart.timeScale().setVisibleLogicalRange(keepRange);
     else this.showLast();
@@ -297,23 +304,33 @@ export class TradingChart {
       <div class="tv-l2">${ov}${rsiTxt}</div>`;
   }
 
-  onClick(p) {
-    if (!this.drawMode || !p?.point || !this.main) return;
-    const price = this.main.coordinateToPrice(p.point.y);
-    if (price == null) return;
-    const lines = storage.get(this.linesKey(), []);
-    lines.push(+price.toFixed(this.inst.digits));
-    storage.set(this.linesKey(), lines);
-    this.drawMode = false;
-    this.syncToolbar();
-    this.drawLines();
+  /** Ordres en attente, position, TP et SL affichés sur l'échelle des prix. */
+  setTradeLines(lines) {
+    const sig = JSON.stringify(lines);
+    if (sig === this.tradeSig) return;
+    this.tradeSig = sig;
+    this.tradeLines = lines;
+    this.drawTradeLines();
   }
 
-  drawLines() {
+  /** Aperçu du ticket d'ordre en cours de saisie : prix d'entrée, TP et SL. */
+  setPreview(side, tp, sl, entry) {
+    const lines = [];
+    if (entry) lines.push({ price: entry, color: side > 0 ? '#34c38f' : '#f06a6a', title: `${side > 0 ? 'BUY' : 'SELL'} ?`, style: 1 });
+    if (tp) lines.push({ price: tp, color: 'rgba(52,195,143,0.7)', title: 'TP ?', style: 3 });
+    if (sl) lines.push({ price: sl, color: 'rgba(240,106,106,0.7)', title: 'SL ?', style: 3 });
+    const sig = JSON.stringify(lines);
+    if (sig === this.previewSig) return;
+    this.previewSig = sig;
+    this.preview = lines;
+    this.drawTradeLines();
+  }
+
+  drawTradeLines() {
     if (!this.main) return;
     (this.priceLines || []).forEach((l) => this.main.removePriceLine(l));
-    this.priceLines = storage.get(this.linesKey(), []).map((price) => this.main.createPriceLine({
-      price, color: '#f0b44c', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '',
+    this.priceLines = [...this.tradeLines, ...(this.preview || [])].map((l) => this.main.createPriceLine({
+      price: l.price, color: l.color, lineWidth: l.width || 1, lineStyle: l.style ?? 2, axisLabelVisible: true, title: l.title,
     }));
   }
 
@@ -336,6 +353,7 @@ export class TradingChart {
 
   destroy() {
     this.token++;
+    this.draw.destroy();
     if (this.chart) this.chart.remove();
     this.chart = null;
   }

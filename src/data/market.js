@@ -3,7 +3,7 @@
 //  Les vues ne parlent jamais directement aux API : elles lisent ce store
 //  et s'abonnent à ses changements. Changer de fournisseur = changer un provider.
 // ─────────────────────────────────────────────────────────────
-import { FX_PAIRS, COMMODITIES, REFRESH } from '../config.js';
+import { FX_PAIRS, COMMODITIES, REFRESH, MINUTE } from '../config.js';
 import { frankfurter } from './providers/frankfurter.js';
 import { goldapi } from './providers/goldapi.js';
 import { history } from './providers/history.js';
@@ -39,7 +39,9 @@ for (const p of FX_PAIRS) instruments.set(p.id, blank(p, 'fx', { quoteCcy: p.quo
 for (const c of COMMODITIES) {
   instruments.set(c.id, blank(c, 'commodity', {
     quoteCcy: c.quote, baseCcy: c.spot || c.id,
-    source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot` : `${c.group === 'Crypto' ? `Yahoo Finance (${c.yahoo})` : history.label} — différé, mis à jour toutes les heures`,
+    source: c.spot ? `Spot ${goldapi.label} · historique ${history.label}, ajusté au spot`
+      : c.group === 'Crypto' ? `Binance ${MINUTE.live[c.id] || ''} en direct · historique Yahoo Finance (${c.yahoo})`
+      : `${history.label} — différé, mis à jour toutes les heures`,
   }));
 }
 instruments.set('XAUEUR', blank({ id: 'XAUEUR', name: 'Gold in Euro', group: 'Metals', digits: 2 }, 'derived', { quoteCcy: 'EUR', baseCcy: 'XAU', source: 'XAUUSD ÷ EURUSD (BCE)' }));
@@ -136,7 +138,7 @@ function ohlcFrom(h, k = 1) {
 function buildCommodity(c) {
   const inst = instruments.get(c.id);
   const h = hist?.series?.[c.yahoo];
-  const spot = c.spot ? spots[c.id] : null;
+  const spot = spots[c.id] || null; // métaux (gold-api.com) ou cryptos (Binance)
   let series = h ? h.t.map((t, i) => ({ t: t * 1000, v: h.c[i] })) : [];
 
   let lastPrice = null, lastTime = null;
@@ -227,6 +229,15 @@ async function loadMetals() {
       instruments.get(c.id).error = r.reason?.message || 'Erreur réseau';
     }
   });
+  // Cryptos : dernier prix Binance (gratuit, sans clé, CORS ouvert).
+  const crypto = COMMODITIES.filter((c) => c.group === 'Crypto' && MINUTE.live[c.id]);
+  try {
+    const syms = JSON.stringify(crypto.map((c) => MINUTE.live[c.id]));
+    const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbols=${encodeURIComponent(syms)}`);
+    if (!r.ok) throw new Error(`Binance HTTP ${r.status}`);
+    const bySym = Object.fromEntries((await r.json()).map((x) => [x.symbol, +x.price]));
+    for (const c of crypto) if (bySym[MINUTE.live[c.id]]) spots[c.id] = { price: bySym[MINUTE.live[c.id]], updatedAt: Date.now() };
+  } catch { errors++; }
   schedule.metals.error = errors ? `${errors} cotation(s) indisponible(s)` : null;
   schedule.metals.last = Date.now();
   schedule.metals.next = Date.now() + REFRESH.metals;

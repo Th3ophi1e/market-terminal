@@ -21,7 +21,7 @@ SYMBOLS = [
     # Agricoles
     "ZW=F", "ZC=F", "ZS=F", "KC=F", "SB=F", "CC=F",
     # Crypto
-    "BTC-USD",
+    "BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD",
     # Forex (bougies quotidiennes ; les cours de référence restent ceux de la BCE)
     "EURUSD=X", "GBPUSD=X", "JPY=X", "CHF=X", "AUDUSD=X", "CAD=X", "NZDUSD=X",
     "EURGBP=X", "EURJPY=X", "EURCHF=X", "GBPJPY=X", "CNY=X", "MXN=X", "BRL=X",

@@ -1,7 +1,7 @@
 // Point d'entrée : routeur, barre de commande, horloges, barre d'état, info-bulles.
 import { BRAND } from './config.js';
 import { startMarket, subscribe, hasInstrument, schedule, refreshNow, allInstruments } from './data/market.js';
-import { onPortfolio, placeOrder } from './portfolio/portfolio.js';
+import { onPortfolio, placeOrder, checkOrders } from './portfolio/portfolio.js';
 import { GLOSSARY } from './glossary.js';
 import { $, esc, toast, fmt, ago } from './ui/dom.js';
 import monitor from './ui/views/monitor.js';
@@ -136,7 +136,11 @@ $('#brand').innerHTML = `${BRAND.name}<small>${BRAND.tagline}</small>`;
 window.addEventListener('hashchange', route);
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => active?.resize?.(), 150); });
-subscribe(() => active?.update(view));
+subscribe(() => {
+  // Ordres en attente, take profit et stop loss : vérifiés à chaque nouveau prix.
+  for (const ev of checkOrders()) toast(ev.text, ev.ok ? 'ok' : 'err');
+  active?.update(view);
+});
 onPortfolio(() => active?.update(view));
 setInterval(clocks, 1000);
 clocks();
