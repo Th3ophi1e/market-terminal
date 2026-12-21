@@ -1,0 +1,65 @@
+name: Stocks data
+
+# Actions américaines (S&P 500 + Anthropic + ETF) : API de données Alpaca -> Parquet sur Cloudflare R2.
+on:
+  schedule:
+    # Toutes les heures : téléchargement de l'historique, par tranches, jusqu'à ce qu'il soit complet.
+    - cron: "10 * * * *"
+    # Après la clôture de New York (22h00 / 23h00 à Paris) : ajout de la séance du jour.
+    - cron: "45 21 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "backfill (historique) ou update (dernière séance)"
+        default: "backfill"
+      only:
+        description: "Test : symboles séparés par des virgules (vide = tous)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stocks-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+      BUCKET: marketdatathp
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyarrow
+      - name: Collect
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "${{ github.event.schedule }}" = "45 21 * * 1-5" ]; then MODE=update; else MODE=backfill; fi
+          fi
+          ARGS="--mode $MODE --out build --budget 55"
+          if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
+          python scripts/fetch_alpaca.py $ARGS
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          aws s3 cp build "s3://$BUCKET" --recursive --exclude "*.json" \
+            --content-type application/octet-stream --cache-control "public, max-age=3600"
+          aws s3 cp build/minute/catalog-stocks.json "s3://$BUCKET/minute/catalog-stocks.json" \
+            --content-type application/json --cache-control "no-cache"
+          aws s3 cp build/stocks/summary.json "s3://$BUCKET/stocks/summary.json" \
+            --content-type application/json --cache-control "no-cache"
+          echo "Publié : $(find build -name '*.parquet' | wc -l) fichiers Parquet"

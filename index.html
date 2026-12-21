@@ -6,14 +6,14 @@
   <title>TERMINAL</title>
   <meta name="description" content="Terminal d'analyse des marchés Forex et matières premières : données en direct, analyses automatiques, portefeuille fictif.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000'/><path d='M2 12 6 7l3 3 5-6' stroke='%23ff9f1a' stroke-width='2' fill='none'/></svg>">
-  <link rel="stylesheet" href="assets/css/terminal.css?v=0.6.0">
+  <link rel="stylesheet" href="assets/css/terminal.css?v=0.7.0">
 </head>
 <body>
   <header class="topbar">
     <div id="brand" class="brand"></div>
     <div class="cmdwrap">
       <span class="prompt">&gt;</span>
-      <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Ticker ou commande (EURUSD, XAUUSD, SIG, PF, HELP…) — appuyez sur /">
+      <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Ticker ou commande (EURUSD, XAUUSD, AAPL, ANT, EQ, HELP…) — appuyez sur /">
       <span id="crumb" class="crumb"></span>
       <div id="suggest" class="suggest" hidden></div>
     </div>
@@ -29,6 +29,7 @@
       <a href="#/sig" data-v="SIG"><kbd>F3</kbd>SIG</a>
       <a href="#/pf" data-v="PF"><kbd>F4</kbd>PF</a>
       <a href="#/glos" data-v="GLOS"><kbd>F5</kbd>GLOS</a>
+      <a href="#/eq" data-v="EQ"><kbd>F6</kbd>ACTIONS</a>
     </nav>
     <div id="status" class="status"></div>
   </footer>

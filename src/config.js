@@ -6,7 +6,7 @@
 export const BRAND = {
   name: 'TERMINAL',          // nom provisoire, identité de marque à définir
   tagline: 'Market Intelligence',
-  version: '0.6.0',
+  version: '0.7.0',
 };
 
 export const BASE_CCY = 'USD';
@@ -83,6 +83,11 @@ export const PORTFOLIO = {
 
 // Archive minute (Parquet sur Cloudflare R2, alimentée chaque nuit par .github/workflows/minute-data.yml).
 // `live` : paire Binance interrogée directement par le navigateur pour les minutes du jour.
+// Actions américaines (S&P 500 + Anthropic + ETF) : archive Alpaca sur R2.
+export const STOCKS = {
+  baseUrl: 'https://pub-a68881b9e26945c58ba09b6c79bece73.r2.dev/stocks',
+};
+
 export const MINUTE = {
   baseUrl: 'https://pub-a68881b9e26945c58ba09b6c79bece73.r2.dev/minute',
   duckdb: 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm',

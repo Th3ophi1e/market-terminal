@@ -8,6 +8,7 @@ import { frankfurter } from './providers/frankfurter.js';
 import { goldapi } from './providers/goldapi.js';
 import { history } from './providers/history.js';
 import { cached, putCache, storage } from './storage.js';
+import { stockInfo, dailyBars } from './stocks.js';
 
 const listeners = new Set();
 const instruments = new Map();
@@ -49,6 +50,36 @@ instruments.set('XAUEUR', blank({ id: 'XAUEUR', name: 'Gold in Euro', group: 'Me
 instruments.set('GSR', blank({ id: 'GSR', name: 'Gold / Silver Ratio', group: 'Metals', digits: 2 }, 'derived', { quoteCcy: '', tradeable: false, source: 'XAUUSD ÷ XAGUSD' }));
 
 export const getInstrument = (id) => instruments.get(id?.toUpperCase());
+
+/**
+ * Action du S&P 500 chargée à la demande (quand on ouvre sa fiche) depuis l'archive Alpaca.
+ * Les actions déjà suivies via Yahoo (ANT, NVDA…) gardent leur instrument existant.
+ */
+const stockLoads = new Map();
+export function ensureStock(id) {
+  id = id?.toUpperCase();
+  if (instruments.has(id)) return Promise.resolve(instruments.get(id));
+  const info = stockInfo(id);
+  if (!info) return Promise.resolve(null);
+  if (stockLoads.has(id)) return stockLoads.get(id);
+  const inst = blank({ id, name: info.n, group: info.sector === 'ETF' ? 'ETF' : 'S&P 500', sector: info.sector, unit: 'action', digits: 2 }, 'stock', {
+    quoteCcy: 'USD', baseCcy: id, source: 'Alpaca (toutes bourses US) — cours de clôture, mis à jour chaque soir après New York',
+  });
+  const p = dailyBars(id).then((bars) => {
+    if (!bars.length) throw new Error('vide');
+    inst.ohlc = bars;
+    const series = bars.map((b) => ({ t: b.t, v: b.c }));
+    setPrice(inst, series, series.at(-2)?.v);
+    instruments.set(id, inst);
+    emit('stock');
+    return inst;
+  }).catch(() => {
+    stockLoads.delete(id);
+    return null;
+  });
+  stockLoads.set(id, p);
+  return p;
+}
 export const allInstruments = () => [...instruments.values()];
 export const hasInstrument = (id) => instruments.has(id?.toUpperCase());
 

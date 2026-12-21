@@ -1,6 +1,8 @@
 // Point d'entrée : routeur, barre de commande, horloges, barre d'état, info-bulles.
 import { BRAND } from './config.js';
-import { startMarket, subscribe, hasInstrument, schedule, refreshNow, allInstruments } from './data/market.js';
+import { startMarket, subscribe, hasInstrument as hasLoaded, schedule, refreshNow, allInstruments, ensureStock } from './data/market.js';
+import { loadUniverse, stockInfo, universeList } from './data/stocks.js';
+import { portfolio } from './portfolio/portfolio.js';
 import { onPortfolio, placeOrder, checkOrders } from './portfolio/portfolio.js';
 import { GLOSSARY } from './glossary.js';
 import { $, esc, toast, fmt, ago } from './ui/dom.js';
@@ -10,8 +12,11 @@ import signals from './ui/views/signals.js';
 import portfolioView from './ui/views/portfolio.js';
 import glossary from './ui/views/glossary.js';
 import help from './ui/views/help.js';
+import equities from './ui/views/equities.js';
 
-const ROUTES = { '': monitor, mon: monitor, q: instrument, sig: signals, pf: portfolioView, glos: glossary, help };
+const hasInstrument = (id) => hasLoaded(id) || !!stockInfo(id);
+
+const ROUTES = { '': monitor, mon: monitor, q: instrument, sig: signals, pf: portfolioView, glos: glossary, help, eq: equities };
 const view = $('#view');
 let active = null;
 
@@ -40,7 +45,7 @@ document.addEventListener('click', (e) => {
 // ── Barre de commande ─────────────────────────────────────────
 const cmd = $('#cmd');
 const suggest = $('#suggest');
-const COMMANDS = { MON: '#/', SIG: '#/sig', PF: '#/pf', GLOS: '#/glos', HELP: '#/help', HOME: '#/' };
+const COMMANDS = { MON: '#/', SIG: '#/sig', PF: '#/pf', GLOS: '#/glos', HELP: '#/help', HOME: '#/', EQ: '#/eq' };
 
 function runCommand(raw) {
   const parts = raw.trim().toUpperCase().replace(/<GO>$/, '').trim().split(/\s+/);
@@ -49,7 +54,7 @@ function runCommand(raw) {
   if (COMMANDS[c]) return go(COMMANDS[c]);
   if (c === 'REFRESH') { refreshNow(); return toast('Actualisation en cours…'); }
   if ((c === 'BUY' || c === 'SELL') && a) {
-    if (!hasInstrument(a)) return toast(`Instrument inconnu : ${a}`, 'err');
+    if (!hasLoaded(a)) return toast(hasInstrument(a) ? `Ouvrez d'abord la fiche de ${a}` : `Instrument inconnu : ${a}`, 'err');
     try {
       const t = placeOrder(a, c, parseFloat(b || '1'));
       return toast(`Exécuté : ${t.side} ${fmt(t.qty, 2)} ${t.id} @ ${fmt(t.price, 4)}`, 'ok');
@@ -64,8 +69,9 @@ function renderSuggest() {
   const q = cmd.value.trim().toUpperCase();
   if (!q) { suggest.hidden = true; return; }
   const items = [
-    ...Object.keys(COMMANDS).filter((k) => k !== 'HOME').map((k) => ({ k, d: { MON: 'Monitor', SIG: 'Signal Scanner', PF: 'Portfolio', GLOS: 'Glossary', HELP: 'Aide' }[k] })),
+    ...Object.keys(COMMANDS).filter((k) => k !== 'HOME').map((k) => ({ k, d: { MON: 'Monitor', SIG: 'Signal Scanner', PF: 'Portfolio', GLOS: 'Glossary', HELP: 'Aide', EQ: 'Actions du S&P 500' }[k] })),
     ...allInstruments().map((i) => ({ k: i.id, d: i.name })),
+    ...universeList().filter((u) => !hasLoaded(u.s)).map((u) => ({ k: u.s, d: u.n })),
   ].filter((x) => x.k.startsWith(q) || x.d.toUpperCase().includes(q)).slice(0, 8);
   suggest.innerHTML = items.map((x, i) => `<div class="${i === 0 ? 'on' : ''}" data-k="${x.k}"><b>${x.k}</b> <span>${esc(x.d)}</span></div>`).join('');
   suggest.hidden = !items.length;
@@ -100,7 +106,7 @@ suggest.addEventListener('mousedown', (e) => {
 cmd.addEventListener('blur', () => setTimeout(() => { suggest.hidden = true; }, 100));
 
 // Raccourcis clavier
-const FKEYS = { F1: '#/help', F2: '#/', F3: '#/sig', F4: '#/pf', F5: '#/glos' };
+const FKEYS = { F1: '#/help', F2: '#/', F3: '#/sig', F4: '#/pf', F5: '#/glos', F6: '#/eq' };
 document.addEventListener('keydown', (e) => {
   if (FKEYS[e.key]) { e.preventDefault(); go(FKEYS[e.key]); return; }
   const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
@@ -146,4 +152,10 @@ setInterval(clocks, 1000);
 clocks();
 route();
 startMarket();
+// Liste des actions, puis chargement de celles qui sont en portefeuille ou en ordre (pour leur valorisation).
+loadUniverse().then(() => {
+  const ids = new Set([...Object.keys(portfolio().positions), ...portfolio().orders.map((o) => o.id)]);
+  ids.forEach((id) => { if (!hasLoaded(id) && stockInfo(id)) ensureStock(id); });
+  if (active === instrument) route(); // fiche d'une action ouverte directement par son adresse
+});
 

@@ -1,5 +1,6 @@
 // DES — fiche instrument : graphique, analyse automatique, statistiques, ticket d'ordre.
-import { getInstrument, unitValueUSD } from '../../data/market.js';
+import { getInstrument, unitValueUSD, ensureStock } from '../../data/market.js';
+import { stockInfo } from '../../data/stocks.js';
 import { analyze, MIN_POINTS } from '../../analysis/engine.js';
 import { marketOrder, pendingOrder, cancelOrder, setBrackets, closePosition, portfolio, valuation } from '../../portfolio/portfolio.js';
 import { TradingChart } from '../tvchart.js';
@@ -221,6 +222,17 @@ function tradeLines(inst) {
 
 function mount(el, [id]) {
   const inst = getInstrument(id);
+  if (!inst && stockInfo(id)) {
+    // Action du S&P 500 : chargée à la demande depuis l'archive.
+    current = id.toUpperCase();
+    el.innerHTML = `<section class="panel"><p class="muted">Chargement de ${esc(stockInfo(id).n)} (${esc(current)})…</p></section>`;
+    ensureStock(id).then((x) => {
+      if (current !== id.toUpperCase() || !el.isConnected) return;
+      if (x) mount(el, [id]);
+      else el.innerHTML = `<section class="panel"><p>${esc(stockInfo(id).n)} (${esc(current)}) fait partie de la liste, mais ses cours ne sont pas encore téléchargés : la collecte automatique est en cours. Réessayez plus tard.</p></section>`;
+    });
+    return;
+  }
   if (!inst) {
     el.innerHTML = `<section class="panel"><p>Instrument « ${esc(id)} » inconnu. Tapez HELP pour la liste.</p></section>`;
     current = null;
@@ -249,7 +261,7 @@ function mount(el, [id]) {
 
 function update(el) {
   const inst = getInstrument(current);
-  if (!inst) return;
+  if (!inst || !$('#q-head', el)) return; // fiche pas encore affichée (action en cours de chargement)
   $('#q-head', el).innerHTML = head(inst);
   $('#q-analysis', el).innerHTML = analysisPanel(inst);
   $('#q-stats', el).innerHTML = statsPanel(inst);

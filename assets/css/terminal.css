@@ -317,3 +317,13 @@ svg.chart { display: block; width: 100%; height: auto; }
 .ord-row button { flex: 0 0 auto; padding: 2px 8px; }
 .ticket input[type="checkbox"] { width: auto; padding: 0; margin: 0; accent-color: var(--accent); }
 .ticket label[hidden] { display: none; }
+
+/* ── Écran ACTIONS ───────────────────────────────────────────── */
+.eq-filters { display: flex; gap: 8px; padding: 0 14px 10px; flex-wrap: wrap; }
+.eq-filters .search { flex: 1; min-width: 200px; }
+.eq-filters select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+.eq-table { max-height: 70vh; overflow: auto; }
+.eq-table thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.grid-t th.sort { cursor: pointer; user-select: none; }
+.grid-t th.sort:hover, .grid-t th.sort.on { color: var(--text); }
+.small-s { font-size: 12px; }

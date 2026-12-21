@@ -6,11 +6,19 @@ import { MINUTE } from '../config.js';
 let catalogP = null;
 let connP = null;
 
+const getJson = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { series: {} })).catch(() => ({ series: {} }));
+
+/** Catalogue minute : Binance + Yahoo (catalog.json) et actions Alpaca (catalog-stocks.json). */
 export function minuteCatalog() {
-  catalogP ??= fetch(`${MINUTE.baseUrl}/catalog.json`, { cache: 'no-cache' })
-    .then((r) => (r.ok ? r.json() : { series: {} }))
-    .catch(() => ({ series: {} }));
+  catalogP ??= Promise.all([getJson(`${MINUTE.baseUrl}/catalog.json`), getJson(`${MINUTE.baseUrl}/catalog-stocks.json`)])
+    .then(([a, b]) => ({ series: { ...a.series, ...b.series } }));
   return catalogP;
+}
+
+/** Exécute une requête SQL DuckDB (fichiers Parquet distants lus par morceaux). */
+export async function query(sql) {
+  const conn = await connect();
+  return (await conn.query(sql)).toArray();
 }
 
 async function connect() {
