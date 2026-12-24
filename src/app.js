@@ -13,10 +13,11 @@ import portfolioView from './ui/views/portfolio.js';
 import glossary from './ui/views/glossary.js';
 import help from './ui/views/help.js';
 import equities from './ui/views/equities.js';
+import radarView from './ui/views/radar.js';
 
 const hasInstrument = (id) => hasLoaded(id) || !!stockInfo(id);
 
-const ROUTES = { '': monitor, mon: monitor, q: instrument, sig: signals, pf: portfolioView, glos: glossary, help, eq: equities };
+const ROUTES = { '': monitor, mon: monitor, q: instrument, sig: signals, pf: portfolioView, glos: glossary, help, eq: equities, radar: radarView };
 const view = $('#view');
 let active = null;
 
@@ -45,7 +46,7 @@ document.addEventListener('click', (e) => {
 // ── Barre de commande ─────────────────────────────────────────
 const cmd = $('#cmd');
 const suggest = $('#suggest');
-const COMMANDS = { MON: '#/', SIG: '#/sig', PF: '#/pf', GLOS: '#/glos', HELP: '#/help', HOME: '#/', EQ: '#/eq' };
+const COMMANDS = { MON: '#/', SIG: '#/sig', PF: '#/pf', GLOS: '#/glos', HELP: '#/help', HOME: '#/', EQ: '#/eq', RADAR: '#/radar', RAD: '#/radar' };
 
 function runCommand(raw) {
   const parts = raw.trim().toUpperCase().replace(/<GO>$/, '').trim().split(/\s+/);
@@ -106,7 +107,7 @@ suggest.addEventListener('mousedown', (e) => {
 cmd.addEventListener('blur', () => setTimeout(() => { suggest.hidden = true; }, 100));
 
 // Raccourcis clavier
-const FKEYS = { F1: '#/help', F2: '#/', F3: '#/sig', F4: '#/pf', F5: '#/glos', F6: '#/eq' };
+const FKEYS = { F1: '#/help', F2: '#/', F3: '#/sig', F4: '#/pf', F5: '#/glos', F6: '#/eq', F7: '#/radar' };
 document.addEventListener('keydown', (e) => {
   if (FKEYS[e.key]) { e.preventDefault(); go(FKEYS[e.key]); return; }
   const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);

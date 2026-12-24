@@ -2,6 +2,12 @@
 // Utilisé pour les info-bulles (survol des termes soulignés) et la page GLOS.
 
 export const GLOSSARY = {
+  'Squeeze': "Compression de volatilité : le marché bouge beaucoup moins que d'habitude (Bollinger Bands très serrées). Ces phases calmes précèdent souvent un mouvement fort, dans un sens ou dans l'autre.",
+  'Breakout': "Cassure : le prix franchit un plus haut (ou un plus bas, on parle alors de breakdown) qui le bloquait. Une cassure franche a tendance à se prolonger ; si le prix revient vite en arrière, c'est une fausse cassure (fakeout).",
+  'ATR': "Average True Range : amplitude moyenne d'une séance (écart entre plus haut et plus bas, gaps compris) sur 14 séances. Sert à mesurer l'agitation d'un marché et à placer des stops à bonne distance.",
+  'Overbought': "Surachat : le prix a monté trop vite par rapport à son rythme habituel (RSI élevé). Un repli (pullback) devient plus probable, sans être certain.",
+  'Oversold': "Survente : le prix a baissé trop vite par rapport à son rythme habituel (RSI bas). Un rebond technique devient plus probable, sans être certain.",
+  'Mean reversion': "Retour à la moyenne : tendance d'un prix trop éloigné de sa moyenne à s'en rapprocher ensuite.",
   'Spot': "Prix pour une livraison immédiate (en pratique à 2 jours ouvrés). C'est le prix « au comptant », par opposition aux contrats à terme (futures).",
   'Bid / Ask': "Bid = meilleur prix auquel un acheteur est prêt à acheter. Ask = meilleur prix auquel un vendeur est prêt à vendre. L'écart entre les deux est le spread.",
   'Pip': "Plus petite variation conventionnelle d'une paire de devises : 0,0001 pour la plupart des paires, 0,01 pour les paires contre le yen (JPY).",
